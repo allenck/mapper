@@ -43,6 +43,7 @@ public:
     QString getTableSeqName(QString table, QSqlDatabase db);
     bool dropSequence(QString table, QSqlDatabase db);
     bool viewExists(const QString &viewName, QSqlDatabase db);
+    Connection* targetConnection(){return tgtConn;}
 
     //bool exportAltRoute();
     bool exportAll();
@@ -85,6 +86,7 @@ public:
     bool exportMimerTable(const QString &tableName);
     bool areTableDefsEqual(QString table, Connection* c1, Connection* c2, QSqlDatabase db1, QSqlDatabase db2);
     void closeLogFile();
+    QString resultString(){return _resultString;}
 
 signals:
     void progress(int value);
@@ -127,6 +129,7 @@ private:
     QFile* logfile = nullptr;
     QTextStream* stream = nullptr;
     QString _dtFormat;
+    QString _resultString;
 };
 
 class SleeperThread : public QThread

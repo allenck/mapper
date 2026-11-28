@@ -17,7 +17,7 @@ WebViewBridge::WebViewBridge(QObject *parent)
  config = Configuration::instance();
 }
 
-WebViewBridge::WebViewBridge(LatLng latLng, int zoom, QString mapType, QString mapId, QString options,  QObject *parent)
+WebViewBridge::WebViewBridge(LatLng latLng, int zoom, QString mapType, QString mapId, QString options, bool bRunInBrowser,  QObject *parent)
  : QObject()
 {
  this->_latLng = latLng;
@@ -26,6 +26,7 @@ WebViewBridge::WebViewBridge(LatLng latLng, int zoom, QString mapType, QString m
  this->_zoom = zoom;
  this->_mapType = mapType;
  this->_mapId = mapId;
+ this->_bRunInBrowser = bRunInBrowser;
  m_parent = (MainWindow*)parent;
  this->_options = options;
 
@@ -271,7 +272,7 @@ void WebViewBridge::scriptResult(QVariant value)
 void WebViewBridge::scriptFunctionResult(QVariant function, QVariant value)
 {
     try {
-        qDebug() << "scriptFunctionResult" << function << value;
+        //qDebug() << "scriptFunctionResult" << function << value;
         //  if(value.isNull())
         //   return;
         _myRslt = value;

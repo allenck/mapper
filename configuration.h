@@ -14,6 +14,7 @@
 #include <QPair>
 #include <QDataStream>
 #include <QString>
+#include <QPalette>
 
 using IntPair = QPair<QString, bool>;
 Q_DECLARE_METATYPE(IntPair)
@@ -134,6 +135,9 @@ public:
  void changeFonts(QWidget *obj, QFont f );
  QList<Overlay*> currentOverlays;
  int currOpacity = 65;
+ QString style;
+ QString theme;
+ QVariant palette;
 
 #ifdef Q_OS_MACOS
  //bool bUseBundleResources = false;

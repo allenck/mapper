@@ -104,7 +104,8 @@ SOURCES += main.cpp\
     routeinfo.cpp \
     parameters.cpp \
     segmentdata.cpp \
-    segmentinfo.cpp
+    segmentinfo.cpp \
+    customstylesheet.cpp
 
 
 HEADERS  += mainwindow.h \
@@ -217,7 +218,8 @@ HEADERS  += mainwindow.h \
     routetype.h \
     parameters.h \
     segmentdata.h \
-    segmentinfo.h
+    segmentinfo.h \
+    customstylesheet.h
 
 win32: HEADERS += registrywatcher.h
 

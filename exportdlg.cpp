@@ -111,7 +111,7 @@ void ExportDlg::btnCancel_clicked()
     this->close();
 }
 
-void ExportDlg::btnGo_clicked()
+bool ExportDlg::btnGo_clicked()
 {
     try {
     ui->btnGo->setEnabled(false);
@@ -138,7 +138,7 @@ void ExportDlg::btnGo_clicked()
     }
     currConnection = VPtr<Connection>::asPtr(ui->cbConnections->currentData());
     if(!currConnection)
-    return;
+    return false;
     connect(exprt, SIGNAL(progress(int)), ui->progressBar, SLOT(setValue(int)));
     connect(exprt,SIGNAL(progressMsg(QString)), this, SLOT(newProgressMsg(QString)));
     connect(exprt, SIGNAL(uncheck(QString)),  this, SLOT(uncheckControl(QString)));
@@ -171,7 +171,7 @@ void ExportDlg::btnGo_clicked()
           {
            ui->lblHelp->setText("Export of Parameters has errors");
            ui->btnGo->setEnabled(true);
-           return;
+           return false;
           }
           ui->chkParameters->setChecked(false);
           qApp->processEvents();
@@ -187,7 +187,7 @@ void ExportDlg::btnGo_clicked()
           {
            ui->lblHelp->setText("Export of Companies has errors");
            ui->btnGo->setEnabled(true);
-           return;
+           return false;
           }
           ui->chkCompanies->setChecked(false);
           qApp->processEvents();
@@ -203,7 +203,7 @@ void ExportDlg::btnGo_clicked()
           {
            ui->lblHelp->setText("Export of TractionTypes has errors");
            ui->btnGo->setEnabled(true);
-           return;
+           return false;
           }
           ui->chkTractionTypes->setChecked(false);
           qApp->processEvents();
@@ -219,7 +219,7 @@ void ExportDlg::btnGo_clicked()
           {
            ui->lblHelp->setText("Export of altRoute has errors");
            ui->btnGo->setEnabled(true);
-           return;
+           return false;
           }
           ui->chkAltRoute->setChecked(false);
           qApp->processEvents(QEventLoop::AllEvents);
@@ -235,7 +235,7 @@ void ExportDlg::btnGo_clicked()
           {
            ui->lblHelp->setText("Export of Comments has errors");
            ui->btnGo->setEnabled(true);
-           return;
+           return false;
           }
           ui->chkComments->setChecked(false);
           qApp->processEvents();
@@ -250,7 +250,7 @@ void ExportDlg::btnGo_clicked()
           {
            ui->lblHelp->setText("Export of Intersections has errors");
            ui->btnGo->setEnabled(true);
-           return;
+           return false;
           }
         #else
           QFuture<bool> future = QtConcurrent::run(std::bind1st(std::mem_fun( &ExportSql::exportTable), exprt),"Intersections");
@@ -274,7 +274,7 @@ void ExportDlg::btnGo_clicked()
           {
               ui->lblHelp->setText("Export of StreetDef has errors");
               ui->btnGo->setEnabled(true);
-              return;
+              return false;
           }
           ui->chkStreetDef->setChecked(false);
           qApp->processEvents();
@@ -292,7 +292,7 @@ void ExportDlg::btnGo_clicked()
           {
            ui->lblHelp->setText("Export of Segments has errors");
            ui->btnGo->setEnabled(true);
-           return;
+           return false;
           }
           ui->chkSegments->setChecked(false);
           qApp->processEvents();
@@ -306,7 +306,7 @@ void ExportDlg::btnGo_clicked()
           {
               ui->lblHelp->setText("Export of RouteName has errors");
               ui->btnGo->setEnabled(true);
-              return;
+              return false;
           }
           ui->chkRouteName->setChecked(false);
           qApp->processEvents();
@@ -321,7 +321,7 @@ void ExportDlg::btnGo_clicked()
           {
            ui->lblHelp->setText("Export of Routes has errors");
            ui->btnGo->setEnabled(true);
-           return;
+           return false;
           }
           ui->chkRoutes->setChecked(false);
           qApp->processEvents();
@@ -335,7 +335,7 @@ void ExportDlg::btnGo_clicked()
           {
            ui->lblHelp->setText("Export of Stations has errors");
            ui->btnGo->setEnabled(true);
-           return;
+           return false;
           }
           ui->chkStations->setChecked(false);
           qApp->processEvents();
@@ -349,7 +349,7 @@ void ExportDlg::btnGo_clicked()
           {
            ui->lblHelp->setText("Export of Terminals has errors");
            ui->btnGo->setEnabled(true);
-           return;
+           return false;
           }
           ui->chkTerminals->setChecked(false);
           qApp->processEvents();
@@ -363,7 +363,7 @@ void ExportDlg::btnGo_clicked()
         {
         ui->lblHelp->setText("Export of RouteComments has errors");
         ui->btnGo->setEnabled(true);
-        return;
+        return false;
         }
         ui->chkRouteComments->setChecked(false);
         qApp->processEvents();
@@ -378,20 +378,25 @@ void ExportDlg::btnGo_clicked()
         {
         ui->lblHelp->setText("Export of RouteSeq has errors");
         ui->btnGo->setEnabled(true);
-        return;
+        return false;
         }
         ui->chkRouteSeq->setChecked(false);
         qApp->processEvents();
         }
         ui->lblHelp->setText(tr("Done"));
+        QMessageBox box(QMessageBox::Information, tr("Export complete"), tr("The %1 export to %2 has finished.")
+                                     .arg(exprt->targetConnection()->servertype() ,exprt->targetConnection()->host()));
+        box.setDetailedText(exprt->resultString());
+        box.exec();
 
         //exprt->export_geodb_geometry();
         if(stopEnabled)
           break;
         exprt->closeLogFile();
 
+        this->deleteLater();
         this->close();
-
+        return true;
     }
     exprt->closeLogFile();
     // timer->stop();
@@ -403,6 +408,7 @@ void ExportDlg::btnGo_clicked()
     {
         QMessageBox::warning(this,"Exception", tr("The export failed: %1").arg(e.msg));
     }
+    return false;
 }
 
 // void ExportDlg::quickProcess()

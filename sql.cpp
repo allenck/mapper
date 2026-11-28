@@ -10806,8 +10806,36 @@ void SQL::checkTables(QSqlDatabase db)
    {
        addColumn("streetdef", "rowid", "integer GENERATED ALWAYS AS IDENTITY");
    }
-   if(!executeScript(":/sql/create_routeView.sql"))
-       exit(EXIT_FAILURE);
+   if(config->currConnection->servertype() == "Sqlite")
+   {
+        if(!executeScript(":/sql/Sqlite3/sqlite3_create_routeView.sql"))
+        exit(EXIT_FAILURE);
+   }
+   else
+   if(config->currConnection->servertype() == "MsSql")
+   {
+        if(!executeScript(":/sql/MsSql/mssql_create_routeView.sql"))
+           exit(EXIT_FAILURE);
+   }
+   else
+   if(config->currConnection->servertype() == "MySql")
+   {
+        if(!executeScript(":/sql/MySql/mysql_create_routeView.sql"))
+           exit(EXIT_FAILURE);
+   }
+   else
+   if(config->currConnection->servertype() == "PostgreSQL")
+   {
+        if(!executeScript(":/sql/PostgreSQL/postgresql_create_routeView.sql"))
+           exit(EXIT_FAILURE);
+   }
+   else
+   if(config->currConnection->servertype() == "MimerSql")
+   {
+        if(!executeScript(":/sql/MimerSql/mimersql_create_routeView.sql"))
+           exit(EXIT_FAILURE);
+   }
+
    updateIdentitySequence("streetdef", "streetid");
    updateIdentitySequence("segments", "segmentid");
    updateIdentitySequence("companies", "key");
@@ -11033,10 +11061,10 @@ void SQL::checkTables(QSqlDatabase db)
 
 //  QStringList views = listViews();
 //  if(!views.contains("RouteView", Qt::CaseInsensitive))
-  if(config->currConnection->servertype() == "MsSql")
-   executeScript(":/sql/MsSql/mssql_create_routeView.sql");
-  else
-   executeScript(":/sql/create_routeView.sql");
+  // if(config->currConnection->servertype() == "MsSql")
+  //  executeScript(":/sql/MsSql/mssql_create_routeView.sql");
+  // else
+  //  executeScript(":/sql/create_routeView.sql");
 
   bool found = false;
   foreach(FKInfo info, fkList)
@@ -11046,8 +11074,8 @@ void SQL::checkTables(QSqlDatabase db)
   }
   if(!found)
   {
-   if(config->currConnection->servertype() == "Sqlite")
-    executeScript(":/sql/recreateRouteComments.sql");
+   //if(config->currConnection->servertype() == "Sqlite")
+   // executeScript(":/sql/recreateRouteComments.sql");
    // export should take care of MySql & MsSql.
   }
  }
@@ -11759,7 +11787,9 @@ bool SQL::useDatabase(QString dbName, QString serverType, QSqlDatabase db)
         qDebug() << errCommand;
         QSqlError error = query.lastError();
         SQLERROR(std::move(query));
-        throw SQLException(error.text() + " " + errCommand);
+        //throw SQLException(error.text() + " " + errCommand);
+        return false;
+
     }
     return true;
 }
@@ -11795,7 +11825,7 @@ QStringList SQL::showMySqlDatabases(QSqlDatabase db)
  if(!db.isOpen())
   return list;
  qInfo() << "database is open. CN:" << db.connectionName() << " driver:" << db.driverName() << " DSN:"
-         << db.databaseName() << " userId: " << db.userName();
+         << db.databaseName() << "server: " << (db.hostName()) << " userId: " << db.userName();
 
  QSqlQuery query = QSqlQuery(db);
  QString commandText = "show databases";

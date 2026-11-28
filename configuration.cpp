@@ -9,6 +9,8 @@
 #include "routeviewtablemodel.h"
 #include "webviewbridge.h"
 #include "dsn.h"
+#include <QPalette>
+
 #ifdef QTKEYCHAIN_VERSION_6
 #include "securevault.h"
 #endif
@@ -365,8 +367,10 @@ void Configuration::saveSettings2()
             QString key;
             QString pwd = cn->pwd();
             if(!cn->connectString().isEmpty())
+            {
                 key = cn->createSecureVaultKey( &pwd);
-            qDebug() << "secure vault key: " << key;
+                qDebug() << "secure vault key: " << key;
+            }
             vault = new SecureVault(this);
             if(!key.isEmpty())
             {
@@ -473,6 +477,10 @@ void Configuration::saveSettings2()
     settings->setValue("mapSource", mapSource);
     settings->setValue("settingsVersion", 2);
     settings->setValue("googleMapsMapId", googleMapsMapId); // Cloud Map ID
+    settings->setValue("style",style);
+    settings->setValue("theme",theme);
+    if(settings->value("Palette") == QVariant())
+        settings->setValue("Palette", qApp->palette());
     //settings->endGroup();
 
     settings->remove("currentOverlays");
@@ -1200,12 +1208,12 @@ void Configuration::getSettings2()
 //             }
 // #endif
             settings.endGroup();
-            qDebug() << settings.group();
+            //qDebug() << settings.group();
         } // end connection
         //settings.endArray();
         settings.endGroup();
         nc->connections = connectionsById.values();
-        qDebug() << settings.group();
+        //qDebug() << settings.group();
         if(currentCityId < 0)
         {
             //currCity = cityList.at(0);
@@ -1287,6 +1295,9 @@ qDebug() << settings.group();
     tileServerUrl = settings.value("tileServerUrl", "https://ubuntu-2/public/map_tiles/").toString();
     mapSource = settings.value("mapSource", MAPSOURCE::GOOGLEMAPS).toInt();
     settingsVersion = settings.value("settingsVersion").toInt();
+    style = settings.value("style","Fusion").toString();
+    theme = settings.value("theme","").toString();
+    palette = settings.value("Palette");
 
     qDebug() << "group: "  <<settings.group();
     currentOverlays.clear();

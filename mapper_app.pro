@@ -162,12 +162,12 @@ DEPENDPATH += $$PWD/.
 
 INCLUDEPATH += $$(QTDIR)/../Src/qtbase/src/3rdparty/sqlite
 
-VERSION=1.2.13
+VERSION=1.3.0
 # Split the version components to use in the numeric portions of the .rc file
 VERSION_MAJOR = 1
-VERSION_MINOR = 2
-VERSION_PATCH = 3
-VERSION_BUILD = 4
+VERSION_MINOR = 3
+VERSION_PATCH = 0
+VERSION_BUILD = 0
 
 # Pass these variables as preprocessor definitions to the Resource Compiler
 DEFINES += VER_MAJOR=$$VERSION_MAJOR \

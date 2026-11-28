@@ -1,5 +1,3 @@
-//alert("Loading WebChannel.js");
-
 var webViewBridge = null;
 var channel = null;
 var wsUri = "ws://localhost:12345";
@@ -19,29 +17,32 @@ var socket = new WebSocket(baseUrl);
 socket.onclose = function()
 {
  console.error("web channel closed");
-    alert("connection to application has been closed. ");
-    closeWindow();
+   if(!runInBrowser())
+     alert("connection to application has been closed. ");
+    //closeWindow();
 };
 socket.onerror = function(error)
 {
  console.error("web channel error: " + error);
+  if(!runInBrowser())
+    alert("connection to application has been closed. ");
 };
 socket.onopen = function()
 {
- //output("WebSocket connected, setting up QWebChannel.");
- console.log("WebSocket connected, setting up QWebChannel.");
- channel = new QWebChannel(socket, function(channel)  {
-  console.log("enter QWebChannel" + channel.objects);
-  webViewBridge = channel.objects.webViewBridge;
-     if(webViewBridge == null)
-     {
-      console.error("webViewBridge is NULL!")
-     }
+  //output("WebSocket connected, setting up QWebChannel.");
+  console.log("WebSocket connected, setting up QWebChannel.");
+  channel = new QWebChannel(socket, function(channel)  {
+    console.log("enter QWebChannel" + channel.objects);
+    webViewBridge = channel.objects.webViewBridge;
+    if(webViewBridge === null)
+    {
+     console.error("webViewBridge is NULL!")
+    }
 
-  console.log("connect to signals", webViewBridge);
-  //connect to a signal
-  webViewBridge.executeScript.connect(function(func, parms) {
-   processScript(func, parms);
+    console.log("connect to signals", webViewBridge);
+    //connect to a signal
+    webViewBridge.executeScript.connect(function(func, parms) {
+     processScript(func, parms);
   });
 
   //connect to a signal

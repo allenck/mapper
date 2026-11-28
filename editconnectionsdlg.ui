@@ -251,6 +251,11 @@
      <property name="text">
       <string>...</string>
      </property>
+     <property name="icon">
+      <iconset>
+       <normalon>:/icons/show-password.png</normalon>
+      </iconset>
+     </property>
      <property name="checkable">
       <bool>true</bool>
      </property>
@@ -310,8 +315,8 @@
       <string>...</string>
      </property>
      <property name="icon">
-      <iconset resource="../build/Desktop_Qt_6_10_2_MSVC2022_64bit_Debug/mapper_app/.qt/rcc/mapper.qrc">
-       <normaloff>:/diropen.png</normaloff>:/diropen.png</iconset>
+      <iconset resource="../build/Desktop_Qt_6_12_0_MSVC2022_64bit_Debug/mapper_app/.qt/rcc/mapper.qrc">
+       <normaloff>:/icons/diropen.png</normaloff>:/icons/diropen.png</iconset>
      </property>
     </widget>
    </item>
@@ -441,7 +446,7 @@
   <tabstop>btnTest</tabstop>
  </tabstops>
  <resources>
-  <include location="../build/Desktop_Qt_6_10_2_MSVC2022_64bit_Debug/mapper_app/.qt/rcc/mapper.qrc"/>
+  <include location="../build/Desktop_Qt_6_12_0_MSVC2022_64bit_Debug/mapper_app/.qt/rcc/mapper.qrc"/>
  </resources>
  <connections/>
 </ui>

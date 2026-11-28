@@ -862,11 +862,13 @@ void RouteView::on_selectSegment_triggered()
  QItemSelectionModel * model = ui->selectionModel();
  QModelIndexList indexes = model->selectedIndexes();
  QModelIndex Index = indexes.at(RouteViewTableModel::SEGMENTID);
- qint32 segmentId = Index.data().toInt();
- MainWindow* myParent = qobject_cast<MainWindow*>(m_parent);
- myParent->segmentSelected(0,segmentId);
- int row = sourceModel->getRow(segmentId);
- SegmentData* sd = sourceModel->segmentData(row);
+ QModelIndex sIx = proxymodel->mapToSource(Index);
+ SegmentData* sd = sourceModel->segmentData(sIx.row());
+
+ qint32 segmentId = sd->segmentId();
+ // MainWindow* myParent = qobject_cast<MainWindow*>(m_parent);
+ // myParent->segmentSelected(0,segmentId);
+ //int row = sourceModel->getRow(segmentId);
  sd->displaySegment("darkMagenta",true);
 
  emit selectSegment(segmentId);

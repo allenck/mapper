@@ -7,7 +7,7 @@
     <x>0</x>
     <y>0</y>
     <width>408</width>
-    <height>316</height>
+    <height>343</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -56,7 +56,7 @@
      <item>
       <widget class="QDateEdit" name="dateTimePicker1">
        <property name="displayFormat">
-        <string>yyyy/MM/dd</string>
+        <string>yyyy-MM-dd</string>
        </property>
       </widget>
      </item>

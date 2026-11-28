@@ -88,13 +88,15 @@ EditConnectionsDlg::EditConnectionsDlg( QWidget *parent) :
          }
          if(_dsn && !_dsn->bServerAccessible)
          {
-             auto* model = qobject_cast<QStandardItemModel*>(ui->cbConnections->model());
-             if (model) {
-                 QStandardItem* item = model->item(i);
-                 if (item) {
-                     item->setEnabled(false);
-                 }
-             }
+             // auto* model = qobject_cast<QStandardItemModel*>(ui->cbConnections->model());
+             // if (model) {
+             //     QStandardItem* item = model->item(i);
+             //     if (item) {
+             //         item->setEnabled(false);
+             //     }
+             // }
+             const QModelIndex idx = ui->cbConnections->model()->index(i,0);
+             ui->cbConnections->model()->setData(idx, QColor("F8C8DC"), Qt::BackgroundRole);
          }
      }
    }
@@ -173,16 +175,16 @@ EditConnectionsDlg::EditConnectionsDlg( QWidget *parent) :
     });
 
 
-    ui->tbView->setIcon(QIcon(":/show-password.png"));
+    ui->tbView->setIcon(QIcon(":/icons/show-password.png"));
     connect(ui->tbView, &QToolButton::clicked, [=](bool checked){
         if(!checked)
         {
-            ui->tbView->setIcon(QIcon(":/show-password.png"));
+            ui->tbView->setIcon(QIcon(":/icons/show-password.png"));
             ui->txtPWD->setEchoMode(QLineEdit::Password);
         }
         else
         {
-            ui->tbView->setIcon(QIcon(":/hidden.png"));
+            ui->tbView->setIcon(QIcon(":/icons/hidden.png"));
             ui->txtPWD->setEchoMode(QLineEdit::Normal);
         }
     });
@@ -409,6 +411,8 @@ void EditConnectionsDlg::cbDbType_selectionChanged(QString dbType)
              ui->txtPWD->setText("");
              ui->txtPWD->setPlaceholderText("dsn's password");
              bDSNCanBeUsed=true;
+             setHelp(tr("Connection established to %1, database %2 for user %3")
+                         .arg(_dsn->server, _dsn->database, _dsn->userId), "#ff8000");
          }
      }
      foreach (QString driver, drivers) {
@@ -607,10 +611,38 @@ void EditConnectionsDlg::cbConnectionsSelectionChanged(int sel)
 {
     if(sel < 0)
         return;
+    ui->lblHelp->clear();
+    ui->btnTest->setEnabled(false);
+    ui->btnSave->setEnabled(false);
+    ui->btnDelete->setEnabled(true);
+    connection = VPtr<Connection>::asPtr(ui->cbConnections->itemData(sel));
+    if(connection == nullptr)
+        connection = new Connection();
+    if(!dbTypes.contains( connection->servertype()) || !myDrivers.contains(connection->driver()))
+    {
+        setHelp(tr("The connection is invalid. Select dbType and driver type!"), "#FF8000");
+
+        disconnect(ui->cbDbType,SIGNAL(currentTextChanged(QString)), this, SLOT(cbDbType_selectionChanged(QString)));
+        disconnect(ui->cbDriverType, SIGNAL(currentTextChanged(QString)), this, SLOT(cbDriverTypeSelectionChanged(QString)));
+        disconnect(ui->cbODBCDsn, SIGNAL(currentIndexChanged(int)), this, SLOT(cbODBCDsn_currentIndex_changed(int)));
+
+        ui->cbDbType->clear();
+        ui->cbDbType->addItems(dbTypes);
+        ui->cbDriverType->clear();
+        ui->cbDriverType->addItems(myDrivers);
+        ui->cbConnect->clear();
+        ui->cbConnect->addItem("Sqlite");
+        ui->cbConnect->addItem("Direct");
+        ui->cbConnect->addItem("ODBC");
+        connect(ui->cbDbType,SIGNAL(currentTextChanged(QString)), this, SLOT(cbDbType_selectionChanged(QString)));
+        connect(ui->cbDriverType, SIGNAL(currentTextChanged(QString)), this, SLOT(cbDriverTypeSelectionChanged(QString)));
+        connect(ui->cbODBCDsn, SIGNAL(currentIndexChanged(int)), this, SLOT(cbODBCDsn_currentIndex_changed(int)));
+        return;
+    }
     setCursor(Qt::WaitCursor);
     disconnect(ui->cbDbType,SIGNAL(currentTextChanged(QString)), this, SLOT(cbDbType_selectionChanged(QString)));
     disconnect(ui->cbDriverType, SIGNAL(currentTextChanged(QString)), this, SLOT(cbDriverTypeSelectionChanged(QString)));
-    //disconnect(ui->cbODBCDsn, SIGNAL(currentIndexChanged(int)), this, SLOT(cbODBCDsn_currentIndex_changed(int)));
+    disconnect(ui->cbODBCDsn, SIGNAL(currentIndexChanged(int)), this, SLOT(cbODBCDsn_currentIndex_changed(int)));
 
     // Clean up older connection instance on the main thread safely
     QSqlDatabase db;
@@ -629,9 +661,6 @@ void EditConnectionsDlg::cbConnectionsSelectionChanged(int sel)
     qApp->processEvents();
     _testConnection = nullptr;
 
-    connection = VPtr<Connection>::asPtr(ui->cbConnections->itemData(sel));
-    if(connection == nullptr)
-        connection = new Connection();
     connectionChanging = true;
 //    db = QSqlDatabase::addDatabase(connection->driver(),_testCN);
 
@@ -667,8 +696,8 @@ void EditConnectionsDlg::cbConnectionsSelectionChanged(int sel)
           if(connection->servertype() == "PostgreSQL")
               ui->txtPort->setText("5432");
         }
-        ui->txtHost->setPlaceholderText(_dsn->server);
-        if(!_dsn->userId.isEmpty() && !_dsn->password().isEmpty())
+        ui->txtHost->setPlaceholderText(connection->host());
+        if(!connection->userId().isEmpty() && !connection->pwd().isEmpty())
         {
             ui->txtUserId->clear();
             ui->txtPWD->clear();
@@ -684,14 +713,14 @@ void EditConnectionsDlg::cbConnectionsSelectionChanged(int sel)
         ui->txtUseDb->setText(connection->database());
         if(connection->database().isEmpty())
           connection->setDatabase(connection->defaultSqlDatabase());
-        logonInBackground(ui->txtUseDb->text().isEmpty() ? _dsn->database : ui->txtUseDb->text(),
+        logonInBackground(ui->txtUseDb->text().isEmpty() ? connection->database() : ui->txtUseDb->text(),
                           connection->driver(),
-                          _dsn->name,
+                          "",
                           connection->servertype(),
                           "Direct",
-                          ui->txtHost->text().isEmpty() ? _dsn->server  :   ui->txtHost->text(),
-                          ui->txtUserId->text().isEmpty() ? _dsn->userId : ui->txtUserId->text(),
-                          ui->txtPWD->text().isEmpty() ? _dsn->password() : ui->txtPWD->text(),
+                          ui->txtHost->text().isEmpty() ? connection->host()  :   ui->txtHost->text(),
+                          ui->txtUserId->text().isEmpty() ? connection->userId() : ui->txtUserId->text(),
+                          ui->txtPWD->text().isEmpty() ? connection->pwd() : ui->txtPWD->text(),
                           true);
 #if 0
         if(bDSNCanBeUsed && openTestDb())
@@ -710,21 +739,61 @@ void EditConnectionsDlg::cbConnectionsSelectionChanged(int sel)
     else
     {
         // ODBC (MsSql, MySql/MariaDb or PostgreSQL
-        ui->txtUseDb->setText(connection->database());
-        ui->txtHost->setPlaceholderText(_dsn->server);
-        //ui->txtDefaultDb->setText(connection->defaultSqlDatabase());
-        ui->cbODBCDsn->setVisible(true);
-        odbcUtil->fillDSNCombo(ui->cbODBCDsn, ui->cbDbType->currentText());
-        //ui->cbODBCDsn->setCurrentIndex(ui->cbODBCDsn->findData(connection->dsn()));
-        ui->cbODBCDsn->setCurrentIndex(ui->cbODBCDsn->findData( connection->dsn()));
-        QString ODBCDsn = ui->cbODBCDsn->currentData().toString();
-        if(ODBCDsn.isEmpty())
+        ui->txtHost->clear();
+        ui->txtDefaultDb->clear();
+        ui->txtPWD->clear();
+        ui->txtUserId->clear();
+        ui->txtUseDb->clear();
+        _dsn = odbcUtil->getDsn(connection->dsn());
+        if(_dsn == nullptr)
         {
             setHelp(tr("Connection uses unkown DSN '%1'").arg(connection->dsn()),"color:magenta");
+            setCursor(Qt::ArrowCursor);
+            connect(ui->cbODBCDsn, SIGNAL(currentIndexChanged(int)), this, SLOT(cbODBCDsn_currentIndex_changed(int)));
             return;
         }
-        _dsn = odbcUtil->getDsn(ODBCDsn);
-        ui->txtDefaultDb->setText(_dsn->database);
+        ui->cbODBCDsn->setVisible(true);
+        odbcUtil->fillDSNCombo(ui->cbODBCDsn, ui->cbDbType->currentText());
+        ui->cbODBCDsn->setCurrentIndex(ui->cbODBCDsn->findData( connection->dsn()));
+        if(!connection->connectString().isEmpty())
+        {
+            QMap<QString,QString> map = connection->decodeConnectionString(connection->connectString());
+            if(connection->servertype() == "MimerSql")
+            {
+                ui->txtUseDb->setText(map.value("DATABASE"));
+                if(map.value("NODE") == _dsn->server)
+                    ui->txtHost->setPlaceholderText(_dsn->server);
+                else
+                    ui->txtHost->setPlaceholderText(map.value("NODE"));
+                ui->txtDefaultDb->setText(_dsn->database);
+                ui->txtUserId->setPlaceholderText(map.value("UID"));
+                ui->txtPWD->setPlaceholderText("******");
+            }
+            else
+            {
+                // PostgreSQL
+                ui->txtUseDb->setText(map.value("Database"));
+                if(map.value("Server") == _dsn->server)
+                    ui->txtHost->setPlaceholderText(_dsn->server);
+                else
+                    ui->txtHost->setPlaceholderText(map.value("Server"));
+                ui->txtDefaultDb->setText(_dsn->database);
+                ui->txtUserId->setPlaceholderText(map.value("User Id"));
+                ui->txtPWD->setPlaceholderText("******");
+            }
+        }
+        else
+        {
+            ui->txtUseDb->setText(connection->database());
+            ui->txtHost->setPlaceholderText(_dsn->server);
+            if(!connection->host().isEmpty())
+                ui->txtHost->setText(connection->host());
+            ui->txtDefaultDb->setText(_dsn->database);
+            if(connection->userId()!= _dsn->userId)
+                ui->txtUserId->setText(connection->userId());
+            if(connection->database() != _dsn->database)
+                ui->txtUseDb->setText(connection->database());
+        }
 
         db.close();
     }
@@ -733,8 +802,9 @@ void EditConnectionsDlg::cbConnectionsSelectionChanged(int sel)
     connectionChanging=false;
     connect(ui->cbDbType,SIGNAL(currentTextChanged(QString)), this, SLOT(cbDbType_selectionChanged(QString)));
     connect(ui->cbDriverType, SIGNAL(currentTextChanged(QString)), this, SLOT(cbDriverTypeSelectionChanged(QString)));
-    //connect(ui->cbODBCDsn, SIGNAL(currentIndexChanged(int)), this, SLOT(cbODBCDsn_currentIndex_changed(int)));
-    //setCursor(Qt::WaitCursor);
+    connect(ui->cbODBCDsn, SIGNAL(currentIndexChanged(int)), this, SLOT(cbODBCDsn_currentIndex_changed(int)));
+    ui->btnTest->setEnabled(true);
+    setCursor(Qt::ArrowCursor);
 } // end cbConnectionsSelectionChanged
 
 void EditConnectionsDlg::cbODBCDsn_currentIndex_changed(int ix)
@@ -745,6 +815,7 @@ void EditConnectionsDlg::cbODBCDsn_currentIndex_changed(int ix)
     _dsn = odbcUtil->getDsn(ui->cbODBCDsn->currentData().toString());
     if(_dsn == nullptr)
         return;
+    ui->btnTest->setEnabled(true);
     ui->txtHost->setText("");
     ui->txtHost->setPlaceholderText(_dsn->server);
     ui->txtPort->setText("");
@@ -770,7 +841,18 @@ void EditConnectionsDlg::cbODBCDsn_currentIndex_changed(int ix)
         }
     });
 #endif
-    logonInBackground(ui->txtUseDb->text().isEmpty() ? connection->database() : ui->txtUseDb->text(),
+    if(connection->connectionType() != ui->cbConnect->currentText())
+        connection->setConnectionType(ui->cbConnect->currentText());
+    if(connection->driver().isEmpty())
+        connection->setDriver(ui->cbDriverType->currentText());
+    if(connection->servertype().isEmpty())
+        connection->setServerType(ui->cbDbType->currentText());
+    QString database = connection->database();
+    if(database.isEmpty() && _dsn )
+        database = _dsn->database;
+    if(!ui->txtUseDb->text().isEmpty())
+        database = ui->txtUseDb->text();
+    logonInBackground(database,
                         connection->driver(),
                         _dsn->name,
                         connection->servertype(),
@@ -1052,6 +1134,7 @@ void EditConnectionsDlg::setControls(QString txt)
   ui->lblPwdMethod->setVisible(false);
   ui->cbPwdMethod->setVisible(false);
   ui->cbSslMode->setVisible(false);
+  ui->chkSavePwd->setVisible(true);
  }
  else if(txt == "ODBC")
  {
@@ -1096,6 +1179,7 @@ void EditConnectionsDlg::setControls(QString txt)
   ui->txtSqliteFileName->setVisible(false);
   ui->label_12->setVisible(true);
   ui->cbODBCDsn->setVisible(true);
+  ui->chkSavePwd->setVisible(true);
   if(ui->cbDbType->currentText()=="PostgreSQL")
   {
       ui->lblSslMode->setVisible(true);
@@ -1125,6 +1209,7 @@ void EditConnectionsDlg::setControls(QString txt)
   ui->txtPort->setText("");
   ui->txtPWD->setText("");
   ui->txtUserId->setText("");
+  ui->chkSavePwd->hide();
 
   // use database (required for ODBC)
   ui->label_10->setVisible(false);
@@ -1401,13 +1486,13 @@ void EditConnectionsDlg::btnSaveClicked()
        if(!info.exists())
        {
 
-          SQL::instance()->executeScript(":/sql/sqlite3_createTables.sql", db);
+          SQL::instance()->executeScript(":/sql/Sqlite3/sqlite3_createTables.sql", db);
 
           SQL::instance()->insertParameters(parms, db);
 
           SQL::instance()->addCompany("New Company", -1, "1870/01/01", "1950/12/31");
 
-          SQL::instance()->executeScript("/sql/create_routeView.sql");
+          SQL::instance()->executeScript("/sql/Sqlite3/sqlite3_create_routeView.sql");
 
           SQL::instance()->updateTractionType(1, "Electric", "#FF0000", 0, db);
 
@@ -1909,14 +1994,12 @@ bool EditConnectionsDlg::testConnection(bool bCreate)
     {
      if(!currDb.isEmpty())
      {
-         QString user = db.userName();
          QString currDb = connection->database();
          QString dsnName = connection->dsn();
          QString connector = ui->cbODBCDsn->currentData().toString();
          DSN* dsn = odbcUtil->getDsn(connector);
-         if(user.isEmpty())
-             user = dsn->userId;
-         QString server = dsn->server;
+         QString user = (!db.userName().isEmpty() ? db.userName() : dsn->userId);
+         QString server = (!db.hostName().isEmpty() ? db.hostName() : dsn->server);
 
          //ui->lblHelp->setStyleSheet("QLabel {  color : green; }");
          setHelp(tr("Connection succeeded! Database <B><I>%1</I></B> on <B><I>%4</I></B>."
@@ -2157,7 +2240,8 @@ bool EditConnectionsDlg::openTestDb()
            _testConnection->setDSN(connector);
             if(!ui->txtHost->text().isEmpty())
             {
-               if(ui->cbDbType->currentText() == "MySql" && ui->txtHost->text() != dsn->server)
+                // NOTE MySql allows server to be overridden!
+               if(ui->cbDbType->currentText() == "MsSql" && ui->txtHost->text() != dsn->server)
                {
                     ui->txtHost->setText(dsn->server);
                     ui->lblHelp->setStyleSheet("color:#ff8000");
@@ -2282,7 +2366,7 @@ open1:
         return false;
     }
 
-    setHelp(tr("error: %1 %2").arg(db.driverName()).arg(db.lastError().driverText()),"color:red");
+    setHelp(tr("error: %1 %2").arg(db.driverName()).arg(db.lastError().text()),"color:red");
     displayDbInfo(db);
     setCursor(Qt::ArrowCursor);
     return false;
@@ -2906,6 +2990,7 @@ void EditConnectionsDlg::displayDbInfo(QSqlDatabase db)
     if(db.isOpen())
         qDebug() <<  tr("  has %1 tables").arg(db.tables().count());
     qDebug() <<(tr(" last error: %1 ").arg(db.lastError().text()));
+    qDebug() << "error code: " << db.lastError().nativeErrorCode();
 }
 
 // bool EditConnectionsDlg::setupPostgreSQLDatabases(QString host, QString user, QString password)
@@ -3214,7 +3299,7 @@ void EditConnectionsDlg::logonInBackground(QString database,QString driver, QStr
     // 4. Watch for completion of background thread task
     QFutureWatcher<LRSLT>* watcher = new QFutureWatcher<LRSLT>(this);
 
-    connect(watcher, &QFutureWatcher<QStringList>::finished, this, [this, server, uid, watcher, database, allowOk]() {
+    connect(watcher, &QFutureWatcher<QStringList>::finished, this, [this, server, uid, watcher, database, dbType, allowOk]() {
         setCursor(Qt::ArrowCursor);
         LRSLT results = watcher->result();
         _available = QStringList(results.databaseNames);
@@ -3275,10 +3360,38 @@ void EditConnectionsDlg::logonInBackground(QString database,QString driver, QStr
                 ui->btnTest->setEnabled(true);
             }
         } else {
-            ui->lblHelp->setStyleSheet("color: red;");
-            ui->lblHelp->setText("Could not fetch database listings. Verify credentials or connection state.");
+            QString databaseName = db.databaseName();
+            if(databaseName.isEmpty())
+            {
+                setHelp(tr("Need connection details and credentials"),"#ff8000");
+                return;
+            }
+            DSN* dsn = nullptr;
+            QMap<QString,QString> map;
+            if(odbcUtil->dsnNames().contains(databaseName))
+            {
+                dsn = odbcUtil->getDsn(databaseName);
+            }
+            else
+            {
+                map = Connection::decodeConnectionString(databaseName);
+            }
+
+            if(dbType == "PostgreSQL")
+            {
+
+            }
+            else if(dbType == "MimerSql")
+            {
+
+            }
+            else
+            {
+                ui->lblHelp->setStyleSheet("color: red;");
+                ui->lblHelp->setText("Could not fetch database listings. Verify credentials or connection state.");
             // ui->textEdit->setVisible(true);
             // ui->textEdit->setText(_lookupError);
+            }
         }
 
         watcher->deleteLater();

@@ -11,7 +11,9 @@
 #include <QSqlDatabase>
 #include <QSqlError>
 #include <QDebug>
+#ifdef QTKEYCHAIN_VERSION_6
 #include "securevault.h"
+#endif
 #include "odbcutil.h"
 
 Connection::Connection(QObject *parent) : QObject(parent)
@@ -21,7 +23,9 @@ Connection::Connection(QObject *parent) : QObject(parent)
  bOpen = false;
  _uuid = QUuid::createUuid();
  config = Configuration::instance();
+#ifdef QTKEYCHAIN_VERSION_6
  vault = new SecureVault(this);
+#endif
  odbcUtil = ODBCUtil::instance();
 
 }
@@ -486,19 +490,25 @@ QString Connection::secureVaultKey()
 QString Connection::pwd() {
     if(bPwdInVault)
         return _PWD;
+#ifdef QTKEYCHAIN_VERSION_6
 
-    vault->loadPassword(createSecureVaultKey(),[=](const QString &password){
-        if(password.isEmpty())
-            qDebug() << "no saved password for " <<_key;
-        else
-        {
-            //ui->txtPWD->setText(password);
-            //_dsn->setPassword(password);
-            _PWD = password;
-            bPwdInVault = true;
-        }
-    });
+    QString key = createSecureVaultKey();
+    if(!key.isEmpty())
+    {
+        vault->loadPassword(key,[=](const QString &password){
+            if(password.isEmpty())
+                qDebug() << "no saved password for " <<_key;
+            else
+            {
+                //ui->txtPWD->setText(password);
+                //_dsn->setPassword(password);
+                _PWD = password;
+                bPwdInVault = true;
+            }
+        });
+    }
     return _PWD;
+#endif
 }
 
 void Connection::setPWD(QString p) {

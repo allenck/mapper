@@ -72,7 +72,7 @@ private:
     QMap<QString,Driver*> drvByLib;
     QMap<QString,Driver*> drvByName;
     QFile* ini = nullptr;
-    QList<DSN*> _dsnList;   // list of all DSNs
+    //QList<DSN*> _dsnList;   // list of all DSNs
     DSN* _dsn = nullptr;
     QMap<QString, DSN*> dsnByName;
     QMultiMap<QString, DSN*> dsnByType;

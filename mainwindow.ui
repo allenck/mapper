@@ -6,8 +6,8 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>1293</width>
-    <height>672</height>
+    <width>1389</width>
+    <height>696</height>
    </rect>
   </property>
   <property name="font">
@@ -207,8 +207,8 @@
               <string/>
              </property>
              <property name="icon">
-              <iconset resource="../build/Desktop_Qt_6_10_2_MSVC2022_64bit_Debug/mapper_app/.qt/rcc/mapper.qrc">
-               <normaloff>:/arrow-left-double.png</normaloff>:/arrow-left-double.png</iconset>
+              <iconset resource="../build/Desktop_Qt_6_12_0_MSVC2022_64bit_Debug/mapper_app/.qt/rcc/mapper.qrc">
+               <normaloff>:/icons/arrow-left-double.png</normaloff>:/icons/arrow-left-double.png</iconset>
              </property>
              <property name="iconSize">
               <size>
@@ -230,8 +230,8 @@
               <string/>
              </property>
              <property name="icon">
-              <iconset resource="../build/Desktop_Qt_6_10_2_MSVC2022_64bit_Debug/mapper_app/.qt/rcc/mapper.qrc">
-               <normaloff>:/arrow-left.png</normaloff>:/arrow-left.png</iconset>
+              <iconset resource="../build/Desktop_Qt_6_12_0_MSVC2022_64bit_Debug/mapper_app/.qt/rcc/mapper.qrc">
+               <normaloff>:/icons/arrow-left.png</normaloff>:/icons/arrow-left.png</iconset>
              </property>
              <property name="iconSize">
               <size>
@@ -253,8 +253,8 @@
               <string/>
              </property>
              <property name="icon">
-              <iconset resource="../build/Desktop_Qt_6_10_2_MSVC2022_64bit_Debug/mapper_app/.qt/rcc/mapper.qrc">
-               <normaloff>:/arrow-right.png</normaloff>:/arrow-right.png</iconset>
+              <iconset resource="../build/Desktop_Qt_6_12_0_MSVC2022_64bit_Debug/mapper_app/.qt/rcc/mapper.qrc">
+               <normaloff>:/icons/arrow-right.png</normaloff>:/icons/arrow-right.png</iconset>
              </property>
              <property name="iconSize">
               <size>
@@ -276,8 +276,8 @@
               <string/>
              </property>
              <property name="icon">
-              <iconset resource="../build/Desktop_Qt_6_10_2_MSVC2022_64bit_Debug/mapper_app/.qt/rcc/mapper.qrc">
-               <normaloff>:/arrow-right-double.png</normaloff>:/arrow-right-double.png</iconset>
+              <iconset resource="../build/Desktop_Qt_6_12_0_MSVC2022_64bit_Debug/mapper_app/.qt/rcc/mapper.qrc">
+               <normaloff>:/icons/arrow-right-double.png</normaloff>:/icons/arrow-right-double.png</iconset>
              </property>
              <property name="iconSize">
               <size>
@@ -299,8 +299,8 @@
               <string/>
              </property>
              <property name="icon">
-              <iconset resource="../build/Desktop_Qt_6_10_2_MSVC2022_64bit_Debug/mapper_app/.qt/rcc/mapper.qrc">
-               <normaloff>:/edit-cut.png</normaloff>:/edit-cut.png</iconset>
+              <iconset resource="../build/Desktop_Qt_6_12_0_MSVC2022_64bit_Debug/mapper_app/.qt/rcc/mapper.qrc">
+               <normaloff>:/icons/edit-cut.png</normaloff>:/icons/edit-cut.png</iconset>
              </property>
              <property name="iconSize">
               <size>
@@ -322,8 +322,8 @@
               <string/>
              </property>
              <property name="icon">
-              <iconset resource="../build/Desktop_Qt_6_10_2_MSVC2022_64bit_Debug/mapper_app/.qt/rcc/mapper.qrc">
-               <normaloff>:/format-remove-node.png</normaloff>:/format-remove-node.png</iconset>
+              <iconset resource="../build/Desktop_Qt_6_12_0_MSVC2022_64bit_Debug/mapper_app/.qt/rcc/mapper.qrc">
+               <normaloff>:/icons/edit-delete.png</normaloff>:/icons/edit-delete.png</iconset>
              </property>
              <property name="iconSize">
               <size>
@@ -748,7 +748,7 @@
              </time>
             </property>
             <property name="displayFormat">
-             <string>yyyy/MM/dd</string>
+             <string>yyyy-MM-dd</string>
             </property>
            </widget>
           </item>
@@ -993,7 +993,7 @@
     <rect>
      <x>0</x>
      <y>0</y>
-     <width>1293</width>
+     <width>1389</width>
      <height>33</height>
     </rect>
    </property>
@@ -1001,6 +1001,12 @@
   <widget class="QStatusBar" name="statusbar"/>
  </widget>
  <customwidgets>
+  <customwidget>
+   <class>SegmentSelectionWidget</class>
+   <extends>QWidget</extends>
+   <header>segmentselectionwidget.h</header>
+   <container>1</container>
+  </customwidget>
   <customwidget>
    <class>EditSegmentDescr</class>
    <extends>QLineEdit</extends>
@@ -1012,12 +1018,6 @@
    <header>ccombobox.h</header>
   </customwidget>
   <customwidget>
-   <class>SegmentSelectionWidget</class>
-   <extends>QWidget</extends>
-   <header>segmentselectionwidget.h</header>
-   <container>1</container>
-  </customwidget>
-  <customwidget>
    <class>QWebEngineView</class>
    <extends>QWidget</extends>
    <header>qwebengineview.h</header>
@@ -1025,7 +1025,7 @@
   </customwidget>
  </customwidgets>
  <resources>
-  <include location="../build/Desktop_Qt_6_10_2_MSVC2022_64bit_Debug/mapper_app/.qt/rcc/mapper.qrc"/>
+  <include location="../build/Desktop_Qt_6_12_0_MSVC2022_64bit_Debug/mapper_app/.qt/rcc/mapper.qrc"/>
  </resources>
  <connections/>
 </ui>

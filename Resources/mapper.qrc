@@ -1,53 +1,15 @@
 <RCC>
     <qresource prefix="/">
-        <file>go-first.png</file>
-        <file>gtk-delete.png</file>
-        <file>go-last-view.png</file>
-        <file>edit-delete.png</file>
-        <file>arrow-left.png</file>
-        <file>go-previous.png</file>
-        <file>go-last.png</file>
-        <file>go-first-view.png</file>
-        <file>arrow-right.png</file>
-        <file>format-remove-node.png</file>
-        <file>go-next.png</file>
-        <file>edit-cut.png</file>
-        <file>arrow-left-double.png</file>
-        <file>list-add.png</file>
-        <file>gtk-add.png</file>
-        <file>arrow-right-double.png</file>
-        <file>red00.png</file>
-        <file>green00.png</file>
         <file>yellowblank.png</file>
-        <file>diropen.png</file>
-        <file>go.png</file>
         <file>trash.png</file>
-        <file>filesave.png</file>
-        <file>fileload.png</file>
         <file>white.png</file>
-        <file>orange.png</file>
-        <file>rail.png</file>
-        <file>blueblank.png</file>
-        <file>blue-red-blank.png</file>
-        <file>redblank.png</file>
-        <file>greenblank.png</file>
-        <file>tram.png</file>
         <file>subway.png</file>
-        <file>darkred-dot.png</file>
-        <file>rollback.png</file>
         <file>tram-icon.ico</file>
-        <file>hidden.png</file>
-        <file>show-password.png</file>
-        <file>reload.png</file>
-        <file>sql/addBiDirectionalToRoutes.sql</file>
         <file>sql/MsSql/CreateMsSqlFunction.sql</file>
         <file>sql/MySql/CreateMySqlFunction.sql</file>
         <file>sql/MySql/mySql_createDatabase.sql</file>
         <file>sql/Sqlite3/sqlite3_recreateAltRoute.sql</file>
-        <file>sql/recreateRouteComments.sql</file>
         <file>sql/Sqlite3/sqlite3_recreateSegmentsTable.sql</file>
-        <file>sql/recreateStationTable.sql</file>
-        <file>sql/recreateTractionTypes.sql</file>
         <file>sql/Sqlite3/sqlite3_create_tables.sql</file>
         <file>sql/MySql/mysql_recreateCompanies.sql</file>
         <file>sql/Sqlite3/sqlite3_recreateCompanies.sql</file>
@@ -56,36 +18,17 @@
         <file>sql/MsSql/mssql_create_routes.sql</file>
         <file>sql/MySql/mysql_create_routes.sql</file>
         <file>sql/Sqlite3/sqlite3_create_routes.sql</file>
-        <file>sql/create_stations.sql</file>
         <file>sql/MsSql/mssql_create_stations.sql</file>
         <file>sql/MsSql/mssql_recreateStationTable.sql</file>
-        <file>qwebchannel.js</file>
-        <file>ExtDraggableObject.js</file>
-        <file>opacityControl.js</file>
-        <file>WebChannel.js</file>
-        <file>GoogleMaps.js</file>
-        <file>GoogleMapsA.js</file>
-        <file>GoogleMaps2b.htm</file>
-        <file>GoogleMaps2.htm</file>
-        <file>apikey.js</file>
-        <file>opacity-slider2.png</file>
         <file>overlays.xml</file>
         <file>sql/MySql/mysql_recreate_routes.sql</file>
         <file>sql/MySql/mysql_create_routeView.sql</file>
         <file>sql/MsSql/mssql_recreate_routes.sql</file>
-        <file>contextmenu.js</file>
         <file>sql/MySql/mysql_recreateRouteComments.sql</file>
         <file>sql/MsSql/mssql_create_routeView.sql</file>
-        <file>S-Bahn-Logo.svg</file>
-        <file>U-Bahn.svg</file>
-        <file>Strassenbahn-Haltestelle.svg</file>
-        <file>sl-metro-logo.svg</file>
-        <file>sql/create_routeView.sql</file>
         <file>sql/Sqlite3/sqlite3_recreate_parameters.sql</file>
-        <file>sql/create_routeName.sql</file>
         <file>sql/MySql/mysql_create_streetdef.sql</file>
         <file>sql/MsSql/mssql_create_streetdef.sql</file>
-        <file>sql/recreate_streetdef.sql</file>
         <file>sql/MySql/mysql_create_stations.sql</file>
         <file>dump_databases.bat</file>
         <file>dump_databases.sh</file>
@@ -99,10 +42,6 @@
         <file>sql/PostgreSQL/replacePostgreSQLFunction</file>
         <file>sql/PostgreSQL/dropPostgreSQLFunction.sql</file>
         <file>sql/Sqlite3/sqlite3_recreateComments.sql</file>
-        <file>MapQuest.htm</file>
-        <file>OpenStreetMap.htm</file>
-        <file>mapperLeaflet.css</file>
-        <file>mapperLeaflet.js</file>
         <file>scripts/masajid390/leaflet-beautify-marker-icon.css</file>
         <file>scripts/masajid390/leaflet-beautify-marker-icon.js</file>
         <file>scripts/L.RotatedMarker.js</file>
@@ -118,9 +57,268 @@
         <file>scripts/bbecquet/LeafletMagnifyingGlass/Control.MagnifyingGlass.css</file>
         <file>scripts/bbecquet/LeafletMagnifyingGlass/Control.MagnifyingGlass.js</file>
         <file>scripts/bbecquet/LeafletMagnifyingGlass/magnifying-glass-icon.png</file>
-        <file>sql/recreate_routeName.sql</file>
         <file>sql/Sqlite3/sqlite3_recreate_routeName.sql</file>
         <file>sql/Sqlite3/sqlite3_convert_dates.sql</file>
         <file>42537-tram.512.png</file>
+        <file>databases/.gitignore</file>
+        <file>databases/berlinerstrassenbahn.sqlite3</file>
+        <file>databases/berlinerstrassenbahn_dump.sql</file>
+        <file>databases/cincinnati.sqlite3</file>
+        <file>databases/cincinnati_dump.sql</file>
+        <file>databases/cleveland.sqlite3</file>
+        <file>databases/cleveland_dump.sql</file>
+        <file>databases/indianapolis.sqlite3</file>
+        <file>databases/indianapolis_dump.sql</file>
+        <file>databases/Louisville.sqlite3</file>
+        <file>databases/Louisville_dump.sql</file>
+        <file>databases/StLouis.sqlite3</file>
+        <file>databases/StLouis_dump.sql</file>
+        <file>images/04b4b4_rect.png</file>
+        <file>images/FF0000_rect.png</file>
+        <file>scripts/bbecquet/LeafletMagnifyingGlass/examples/Control.MagnifyingGlass.js</file>
+        <file>scripts/bbecquet/LeafletMagnifyingGlass/examples/example.html</file>
+        <file>scripts/bbecquet/LeafletMagnifyingGlass/examples/example.js</file>
+        <file>scripts/bbecquet/LeafletMagnifyingGlass/examples/example_button.html</file>
+        <file>scripts/bbecquet/LeafletMagnifyingGlass/examples/example_button.js</file>
+        <file>scripts/bbecquet/LeafletMagnifyingGlass/examples/example_multi.js</file>
+        <file>scripts/bbecquet/LeafletMagnifyingGlass/examples/magnifying-glass-icon.png</file>
+        <file>scripts/bbecquet/L.PolyLineDecorator.js</file>
+        <file>scripts/jsdelivr/leaflet.polylineDecorator.js</file>
+        <file>scripts/leaflet/dist/images/layers-2x.png</file>
+        <file>scripts/leaflet/dist/images/layers.png</file>
+        <file>scripts/leaflet/dist/images/marker-icon-2x.png</file>
+        <file>scripts/leaflet/dist/images/marker-icon.png</file>
+        <file>scripts/leaflet/dist/images/marker-shadow.png</file>
+        <file>scripts/leaflet/dist/leaflet-src.esm.js</file>
+        <file>scripts/leaflet/dist/leaflet-src.esm.js.map</file>
+        <file>scripts/leaflet/dist/leaflet-src.js</file>
+        <file>scripts/leaflet/dist/leaflet-src.js.map</file>
+        <file>scripts/leaflet/dist/leaflet.css</file>
+        <file>scripts/leaflet/dist/leaflet.js</file>
+        <file>scripts/leaflet/dist/leaflet.js.map</file>
+        <file>scripts/create_mimer_dsns.bat</file>
+        <file>scripts/createMsSqlDistance.sql</file>
+        <file>scripts/CustomTileOverlay.js</file>
+        <file>scripts/ExtDraggableObject.js</file>
+        <file>scripts/L.PolylineDecorator.js</file>
+        <file>scripts/mbtiles.php</file>
+        <file>scripts/opacity-slider2.png</file>
+        <file>scripts/opacity-slider3d14.png</file>
+        <file>scripts/opacity-slider3d6.png</file>
+        <file>scripts/opacity-slider3d7.png</file>
+        <file>scripts/opacityControl.js</file>
+        <file>scripts/popmenu.css</file>
+        <file>scripts/popmenu.js</file>
+        <file>scripts/qwebchannel.js</file>
+        <file>scripts/WebChannel.js</file>
+        <file>sql/MsSql/mssql_create_parameters.sql</file>
+        <file>sql/MsSql/mssql_create_routeseq.sql</file>
+        <file>sql/MsSql/mssql_create_routeView.sql-original</file>
+        <file>styles/qt_material/fonts/roboto/LICENSE</file>
+        <file>styles/qt_material/fonts/roboto/Roboto-Black.ttf</file>
+        <file>styles/qt_material/fonts/roboto/Roboto-BlackItalic.ttf</file>
+        <file>styles/qt_material/fonts/roboto/Roboto-Bold.ttf</file>
+        <file>styles/qt_material/fonts/roboto/Roboto-BoldItalic.ttf</file>
+        <file>styles/qt_material/fonts/roboto/Roboto-Italic.ttf</file>
+        <file>styles/qt_material/fonts/roboto/Roboto-Light.ttf</file>
+        <file>styles/qt_material/fonts/roboto/Roboto-LightItalic.ttf</file>
+        <file>styles/qt_material/fonts/roboto/Roboto-Medium.ttf</file>
+        <file>styles/qt_material/fonts/roboto/Roboto-MediumItalic.ttf</file>
+        <file>styles/qt_material/fonts/roboto/Roboto-Regular.ttf</file>
+        <file>styles/qt_material/fonts/roboto/Roboto-Thin.ttf</file>
+        <file>styles/qt_material/fonts/roboto/Roboto-ThinItalic.ttf</file>
+        <file>styles/qt_material/fonts/roboto/RobotoCondensed-Bold.ttf</file>
+        <file>styles/qt_material/fonts/roboto/RobotoCondensed-BoldItalic.ttf</file>
+        <file>styles/qt_material/fonts/roboto/RobotoCondensed-Italic.ttf</file>
+        <file>styles/qt_material/fonts/roboto/RobotoCondensed-Light.ttf</file>
+        <file>styles/qt_material/fonts/roboto/RobotoCondensed-LightItalic.ttf</file>
+        <file>styles/qt_material/fonts/roboto/RobotoCondensed-Regular.ttf</file>
+        <file>styles/qt_material/logo/logo.svg</file>
+        <file>styles/qt_material/logo/logo_frame.svg</file>
+        <file>styles/qt_material/resources/base.svg</file>
+        <file>styles/qt_material/resources/branch-closed.svg</file>
+        <file>styles/qt_material/resources/branch-end.svg</file>
+        <file>styles/qt_material/resources/branch-more.svg</file>
+        <file>styles/qt_material/resources/branch-open.svg</file>
+        <file>styles/qt_material/resources/checkbox_checked.svg</file>
+        <file>styles/qt_material/resources/checkbox_checked_invert.svg</file>
+        <file>styles/qt_material/resources/checkbox_indeterminate.svg</file>
+        <file>styles/qt_material/resources/checkbox_indeterminate_invert.svg</file>
+        <file>styles/qt_material/resources/checkbox_unchecked.svg</file>
+        <file>styles/qt_material/resources/checkbox_unchecked_invert.svg</file>
+        <file>styles/qt_material/resources/checklist.svg</file>
+        <file>styles/qt_material/resources/checklist_indeterminate.svg</file>
+        <file>styles/qt_material/resources/checklist_indeterminate_invert.svg</file>
+        <file>styles/qt_material/resources/checklist_invert.svg</file>
+        <file>styles/qt_material/resources/close.svg</file>
+        <file>styles/qt_material/resources/downarrow.svg</file>
+        <file>styles/qt_material/resources/downarrow2.svg</file>
+        <file>styles/qt_material/resources/float.svg</file>
+        <file>styles/qt_material/resources/leftarrow.svg</file>
+        <file>styles/qt_material/resources/leftarrow2.svg</file>
+        <file>styles/qt_material/resources/radiobutton_checked.svg</file>
+        <file>styles/qt_material/resources/radiobutton_checked_invert.svg</file>
+        <file>styles/qt_material/resources/radiobutton_unchecked.svg</file>
+        <file>styles/qt_material/resources/radiobutton_unchecked_invert.svg</file>
+        <file>styles/qt_material/resources/rightarrow.svg</file>
+        <file>styles/qt_material/resources/rightarrow2.svg</file>
+        <file>styles/qt_material/resources/sizegrip.svg</file>
+        <file>styles/qt_material/resources/slider.svg</file>
+        <file>styles/qt_material/resources/splitter-horizontal.svg</file>
+        <file>styles/qt_material/resources/splitter-vertical.svg</file>
+        <file>styles/qt_material/resources/tab_close.svg</file>
+        <file>styles/qt_material/resources/toolbar-handle-horizontal.svg</file>
+        <file>styles/qt_material/resources/toolbar-handle-vertical.svg</file>
+        <file>styles/qt_material/resources/uparrow.svg</file>
+        <file>styles/qt_material/resources/uparrow2.svg</file>
+        <file>styles/qt_material/resources/vline.svg</file>
+        <file>styles/qt_material/themes/dark_amber.xml</file>
+        <file>styles/qt_material/themes/dark_blue.xml</file>
+        <file>styles/qt_material/themes/dark_cyan.xml</file>
+        <file>styles/qt_material/themes/dark_lightgreen.xml</file>
+        <file>styles/qt_material/themes/dark_pink.xml</file>
+        <file>styles/qt_material/themes/dark_purple.xml</file>
+        <file>styles/qt_material/themes/dark_red.xml</file>
+        <file>styles/qt_material/themes/dark_teal.xml</file>
+        <file>styles/qt_material/themes/dark_yellow.xml</file>
+        <file>styles/qt_material/themes/light_amber.xml</file>
+        <file>styles/qt_material/themes/light_blue.xml</file>
+        <file>styles/qt_material/themes/light_cyan.xml</file>
+        <file>styles/qt_material/themes/light_cyan_500.xml</file>
+        <file>styles/qt_material/themes/light_lightgreen.xml</file>
+        <file>styles/qt_material/themes/light_pink.xml</file>
+        <file>styles/qt_material/themes/light_purple.xml</file>
+        <file>styles/qt_material/themes/light_red.xml</file>
+        <file>styles/qt_material/themes/light_teal.xml</file>
+        <file>styles/qt_material/themes/light_yellow.xml</file>
+        <file>styles/qt_material/LICENSE</file>
+        <file>styles/qt_material/material.css.template</file>
+        <file>styles/qt_material/material.json</file>
+        <file>styles/qt_material/material_icon.svg</file>
+        <file>styles/qt_material/README.md</file>
+        <file>wiki/images/2EvanstonLoop.png</file>
+        <file>wiki/images/addConnection.png</file>
+        <file>wiki/images/addConnection2.png</file>
+        <file>wiki/images/addODBC-MsSql.png</file>
+        <file>wiki/images/addODBC-MySql.png</file>
+        <file>wiki/images/AddSegment.png</file>
+        <file>wiki/images/Berlin_screenshot.png</file>
+        <file>wiki/images/browserImage.png</file>
+        <file>wiki/images/Cincinnati4.png</file>
+        <file>wiki/images/CincinnatiMap.png</file>
+        <file>wiki/images/CincinnatiMap2.png</file>
+        <file>wiki/images/CincinnatiMap3.png</file>
+        <file>wiki/images/CincinnatiMap4.png</file>
+        <file>wiki/images/CincinnatiMap5.png</file>
+        <file>wiki/images/CreateNewDatabase.png</file>
+        <file>wiki/images/DavidRumseyLunaCollection.png</file>
+        <file>wiki/images/deploy.png</file>
+        <file>wiki/images/edit_city_1.png</file>
+        <file>wiki/images/edit_city_2.png</file>
+        <file>wiki/images/ExportDatabase.png</file>
+        <file>wiki/images/first_segment.png</file>
+        <file>wiki/images/go.png</file>
+        <file>wiki/images/IntersectingSegment.png</file>
+        <file>wiki/images/MacOS_deploy.png</file>
+        <file>wiki/images/Mainwindow.png</file>
+        <file>wiki/images/Mainwindow2.png</file>
+        <file>wiki/images/ManageOverlays.png</file>
+        <file>wiki/images/MySqlDirectConnection.png</file>
+        <file>wiki/images/New Bitmap image.bmp</file>
+        <file>wiki/images/ODBCDataSourceAdministrator.png</file>
+        <file>wiki/images/overlaysMenu.png</file>
+        <file>wiki/images/QtMaintenanceTool.png</file>
+        <file>wiki/images/queryDialog.png</file>
+        <file>wiki/images/rollback.png</file>
+        <file>wiki/images/SplitSegment.png</file>
+        <file>wiki/images/updateroute.png</file>
+        <file>wiki/Compiling_Mapper.html</file>
+        <file>wiki/Creating_a_new_database.html</file>
+        <file>wiki/Credits.html</file>
+        <file>wiki/Definitions.html</file>
+        <file>wiki/Documentation.htm</file>
+        <file>wiki/ExportingDatabases.htm</file>
+        <file>wiki/footer.wiki</file>
+        <file>wiki/index.htm</file>
+        <file>wiki/index.wiki</file>
+        <file>wiki/Instructions_for_compiling_SQLite.html</file>
+        <file>wiki/Issues.wiki</file>
+        <file>wiki/Overlays.html</file>
+        <file>wiki/PasswordStore.htm</file>
+        <file>wiki/PostgreSQL_considerations.html</file>
+        <file>wiki/queryDialog.html</file>
+        <file>wiki/style.css</file>
+        <file>wiki/Using_MySql_or_SQL_Server_databases.html</file>
+        <file>.gitignore</file>
+        <file>42537-tram-icon-64.png</file>
+        <file>42537-tram-icon_16.png</file>
+        <file>42537-tram-icon_24.png</file>
+        <file>42537-tram-icon_32.png</file>
+        <file>42537-tram-icon_72.png</file>
+        <file>compile_sqlite-library.sh</file>
+        <file>copyList.txt</file>
+        <file>index.png</file>
+        <file>Install_tile_server.odt</file>
+        <file>list.php</file>
+        <file>mapper.icns</file>
+        <file>mapper.qrc</file>
+        <file>mbtiles.php</file>
+        <file>rail.shadow.png</file>
+        <file>rollback.svg</file>
+        <file>S-bahn.PNG</file>
+        <file>subway.shadow.png</file>
+        <file>tileserver.php</file>
+        <file>tram.512.icns</file>
+        <file>tram.shadow.png</file>
+        <file>trolley-icon_78.gif</file>
+        <file>scripts/apikey.js</file>
+        <file>scripts/contextmenu.js</file>
+        <file>scripts/GoogleMaps.js</file>
+        <file>scripts/mapperLeaflet.css</file>
+        <file>scripts/mapperLeaflet.js</file>
+        <file>scripts/multi_mapperLeaflet.js</file>
+        <file>GoogleMaps2b.htm</file>
+        <file>MapQuest.htm</file>
+        <file>OpenStreetMap.htm</file>
+        <file>sql/Sqlite3/sqlite3_create_routeView.sql</file>
+        <file>icons/arrow-left.png</file>
+        <file>icons/arrow-left-double.png</file>
+        <file>icons/arrow-right.png</file>
+        <file>icons/arrow-right-double.png</file>
+        <file>icons/blueblank.png</file>
+        <file>icons/blue-red-blank.png</file>
+        <file>icons/darkred-dot.png</file>
+        <file>icons/diropen.png</file>
+        <file>icons/edit-cut.png</file>
+        <file>icons/edit-delete.png</file>
+        <file>icons/fileload.png</file>
+        <file>icons/filesave.png</file>
+        <file>icons/format-remove-node.png</file>
+        <file>icons/go.png</file>
+        <file>icons/go-first.png</file>
+        <file>icons/go-first-view.png</file>
+        <file>icons/go-last.png</file>
+        <file>icons/go-last-view.png</file>
+        <file>icons/go-next.png</file>
+        <file>icons/go-previous.png</file>
+        <file>icons/green00.png</file>
+        <file>icons/greenblank.png</file>
+        <file>icons/gtk-add.png</file>
+        <file>icons/gtk-delete.png</file>
+        <file>icons/hidden.png</file>
+        <file>icons/list-add.png</file>
+        <file>icons/opacity-slider2.png</file>
+        <file>icons/orange.png</file>
+        <file>icons/rail.png</file>
+        <file>icons/red00.png</file>
+        <file>icons/redblank.png</file>
+        <file>icons/reload.png</file>
+        <file>icons/rollback.png</file>
+        <file>icons/S-Bahn-Logo.svg</file>
+        <file>icons/show-password.png</file>
+        <file>icons/sl-metro-logo.svg</file>
+        <file>icons/Strassenbahn-Haltestelle.svg</file>
+        <file>icons/tram.png</file>
+        <file>icons/U-Bahn.svg</file>
     </qresource>
 </RCC>

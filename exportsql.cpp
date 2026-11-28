@@ -168,14 +168,14 @@ bool ExportSql::openDb()
     sql->setConfig(config);
 
     tableList = _targetDb.tables();
-    if(!sql->doesColumnExist("Segments", "pointArray",_targetDb))
-    {
-     sql->addColumn("Segments", "pointArray", "text");
-    }
-    if(!sql->doesColumnExist("Segments", "street",_targetDb))
-    {
-     sql->addColumn("Segments", "street", "text");
-    }
+    // if(!sql->doesColumnExist("Segments", "pointArray",_targetDb))
+    // {
+    //  sql->addColumn("Segments", "pointArray", "text");
+    // }
+    // if(!sql->doesColumnExist("Segments", "street",_targetDb))
+    // {
+    //  sql->addColumn("Segments", "street", "text");
+    // }
    }
 #else
   targetDb = tgtConn->configure();
@@ -191,6 +191,7 @@ bool ExportSql::openDb()
 bool ExportSql::exportAll()
 {
  if(!openDb()) return false;
+ _resultString = "";
  exportTable("Parameters");
  exportTable("Companies");
  exportTable("TractionTypes");
@@ -941,7 +942,7 @@ bool ExportSql::createRouteNameTable(QSqlDatabase db, QString dbType)
         EndDate date, \
         canonicalName varchar(140), \
         lastUpdate timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP, \
-        UNIQUE (name startDate));";
+        UNIQUE (name, startDate));";
 
         return SQL::instance()->executeCommand(commandString, db);
     }
@@ -955,7 +956,7 @@ bool ExportSql::createRouteNameTable(QSqlDatabase db, QString dbType)
         EndDate date, \
         canonicalName varchar(140), \
         lastUpdate timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP, \
-        UNIQUE (name startDate));";
+        UNIQUE (name, startDate));";
 
         return SQL::instance()->executeCommand(commandString, db);
 
@@ -1003,7 +1004,7 @@ bool ExportSql::createRouteNameTable(QSqlDatabase db, QString dbType)
            EndDate date, \
            canonicalName varchar(140), \
            lastUpdate  timestamp NOT NULL DEFAULT LOCALTIMESTAMP,\
-          UNIQUE (Name ));";
+          UNIQUE (Name, startDate));";
 
         if(SQL::instance()->executeCommand(commandString, db))
         {
@@ -1020,7 +1021,38 @@ bool ExportSql::createRouteNameTable(QSqlDatabase db, QString dbType)
 bool ExportSql::createRouteTable(QSqlDatabase db, QString dbType)
 {
  if(dbType == "Sqlite")
-  return SQL::instance()->executeScript(":/sql/SqLite3/sqlite3_create_routes.sql", db);
+ {
+    QString commandString =    "CREATE TABLE Routes (\
+         Route int(11) NOT NULL,\
+         RouteId  int(11) NOT NULL DEFAULT -1,\
+         StartDate  date NOT NULL,\
+         EndDate date NOT NULL,\
+         LineKey int(11) NOT NULL,\
+         OneWay char(1) check(oneWay in ('Y','N',' ')) default ' ' NOT NULL,\
+         TrackUsage text check(TrackUsage in ('B', 'L', 'R', ' ')) default ' ' NOT NULL,\
+         CompanyKey int(11) NOT NULL DEFAULT 0,\
+         TractionType int(11) NOT NULL DEFAULT 0,\
+         Direction varchar(6) NOT NULL DEFAULT ' ',\
+         Next int(11) NOT NULL DEFAULT -1,\
+         Prev int(11) NOT NULL DEFAULT -1,\
+         NormalEnter int(11) NOT NULL DEFAULT 0,\
+         NormalLeave int(11) NOT NULL DEFAULT 0, \
+         ReverseEnter int(11) NOT NULL DEFAULT 0,\
+         ReverseLeave int(11) NOT NULL DEFAULT 0,\
+         NextR int(11) NOT NULL DEFAULT -1,\
+         PrevR int(11) NOT NULL DEFAULT -1,\
+         Sequence int(11) NOT NULL DEFAULT -1,\
+         ReverseSeq int(11) NOT NULL DEFAULT -1, \
+         LastUpdate timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP, \
+         CONSTRAINT pk PRIMARY key (Route,RouteId,CompanyKey,StartDate,EndDate,LineKey), \
+         CONSTRAINT Routes_ibfk_1 FOREIGN KEY (LineKey) REFERENCES Segments (SegmentId) ON UPDATE RESTRICT ON DELETE RESTRICT, \
+         CONSTRAINT Routes_ibfk_3 FOREIGN KEY (CompanyKey) REFERENCES Companies (key), \
+         CONSTRAINT Routes_ibfk_4 FOREIGN KEY (tractionType) REFERENCES TractionTypes (tractionType), \
+         CONSTRAINT Routes_ibfk_5 FOREIGN KEY (Route) REFERENCES AltRoute (route), \
+         CONSTRAINT Routes_ibfk_6 FOREIGN KEY (RouteId) REFERENCES RouteName (routeId));";
+
+     return SQL::instance()->executeCommand(commandString, db);
+ }
  if(dbType == "MySql")
   return SQL::instance()->executeScript(":/sql/MySql/mysql_create_routes.sql", db);
  if(dbType == "MsSql")
@@ -1194,11 +1226,31 @@ bool ExportSql::createStationsTable(QSqlDatabase db, QString dbType)
  }
  else if(dbType == "MySql")
  {
+
      return SQL::instance()->executeScript(":/sql/MySql/mysql_create_stations.sql",db);
  }
  else if(dbType == "Sqlite")
  {
-  return SQL::instance()->executeScript(":/sql/create_stations.sql",db);
+     QString commandString = "CREATE TABLE Stations ( \
+         stationKey integer NOT NULL primary key AUTOINCREMENT, \
+         routes varchar(250) NOT NULL DEFAULT '', \
+         name varchar(75) NOT NULL, \
+         latitude decimal(15,13) NOT NULL DEFAULT 0.0, \
+         longitude decimal(15,13) NOT NULL DEFAULT 0.0, \
+         startDate date DEFAULT NULL, \
+         endDate date DEFAULT NULL, \
+         segmentId int(11) NOT NULL, \
+         segments varchar(100) NOT NULL DEFAULT '', \
+         infoKey int(11) NOT NULL DEFAuLT -1, \
+         markerType varchar(15) default '', \
+         routeType int(11) NOT NULL DEFAULT -1, \
+         lastUpdate timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP, \
+         constraint main unique (name,startDate,endDate), \
+         constraint stationKey UNIQUE (stationKey)\
+         );";
+
+     return SQL::instance()->executeCommand(commandString,db);
+
  }
  else if(dbType == "PostgreSQL")
  {
@@ -1270,8 +1322,18 @@ bool ExportSql::createTerminalsTable(QSqlDatabase db, QString dbType)
  dropTable("Terminals", db, dbType);
 
  if(dbType == "Sqlite")
-  commandText = "CREATE TABLE `Terminals` (  `Route` int(11) NOT NULL,  `Name` varchar(125) NOT NULL,  `StartDate` date NOT NULL,  `EndDate` date NOT NULL,  `StartSegment` int(11) NOT NULL,  `StartWhichEnd` char(1) NOT NULL,  `EndSegment` int(11) NOT NULL,  `EndWhichEnd` char(1) NOT NULL,  `lastUpdate` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,  constraint pk PRIMARY KEY (`Route`,`Name`,`StartDate`,`EndDate`))";
- else if(dbType == "MySql")
+  commandText = "CREATE TABLE Terminals ( \
+         Route int(11) NOT NULL, \
+         Name varchar(125) NOT NULL, \
+         StartDate date NOT NULL, \
+         EndDate date NOT NULL, \
+         StartSegment int(11) NOT NULL, \
+         StartWhichEnd char(1) NOT NULL, \
+         EndSegment int(11) NOT NULL, \
+         EndWhichEnd char(1) NOT NULL, \
+         lastUpdate timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP, \
+         constraint pk PRIMARY KEY (Route,Name,StartDate,EndDate));";
+else if(dbType == "MySql")
   commandText = "CREATE TABLE `Terminals` ("\
     "`Route` int(11) NOT NULL,"\
     "`Name` varchar(140) CHARACTER SET latin1 COLLATE latin1_german1_ci NOT NULL,"\
@@ -1472,6 +1534,7 @@ bool ExportSql::createParametersTable(QSqlDatabase db, QString dbType)
                 "`alphaRoutes` char(1) NOT NULL default ('Y'),"\
                 "`abbreviationsList` VARCHAR(200) NOT NULL DEFAULT ''," \
                 "`versionString` TEXT NOT NULL,"\
+                "dateFormat TEXT NOT NULL," \
                 "`lastUpdate` timestamp NOT NULL DEFAULT (CURRENT_TIMESTAMP));";
  else if(dbType == "MySql")
   commandText = "CREATE TABLE `Parameters` ("\
@@ -1485,6 +1548,7 @@ bool ExportSql::createParametersTable(QSqlDatabase db, QString dbType)
     "`alphaRoutes` char(1) NOT NULL,"\
     "`abbreviationsList` VARCHAR(200) NOT NULL DEFAULT '',"\
     "`versionString` TEXT NOT NULL,"\
+    "dateFormat TEXT NOT NULL," \
     "`lastUpdate` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,"\
     "UNIQUE KEY `key` (`key`)"\
   ") ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=latin1";
@@ -1504,6 +1568,7 @@ bool ExportSql::createParametersTable(QSqlDatabase db, QString dbType)
         "[alphaRoutes] [char](1) NOT NULL,"\
         "[abbreviationsList] VARCHAR(200) NOT NULL DEFAULT '',"
         "[versionString] TEXT NOT NULL,"\
+        "[dateFormat] TEXT NOT NULL," \
         "[lastUpdate] [datetime] NOT NULL"\
     ") ON [PRIMARY];"\
    "SET ANSI_PADDING OFF;"\
@@ -1527,6 +1592,7 @@ bool ExportSql::createParametersTable(QSqlDatabase db, QString dbType)
           alphaRoutes char(1) NOT NULL default ('Y'),\
           abbreviationsList VARCHAR(200) NOT NULL DEFAULT '',\
           versionString TEXT NOT NULL,\
+          dateFormat TEXT NOT NULL, \
           lastUpdate timestamp NOT NULL DEFAULT (CURRENT_TIMESTAMP));";
  }else if(dbType == "MimerSql")
  {
@@ -1560,6 +1626,7 @@ bool ExportSql::createParametersTable(QSqlDatabase db, QString dbType)
         "alphaRoutes char(1) DEFAULT 'Y' NOT NULL,"\
         "abbreviationsList VARCHAR(200) DEFAULT '' NOT NULL,"\
         "versionString TEXT NOT NULL,"\
+        "dateFormat TEXT NOT NULL," \
         "lastUpdate timestamp DEFAULT LOCALTIMESTAMP NOT NULL);";
  }
  //query->prepare(commandText);
@@ -2068,7 +2135,25 @@ bool ExportSql::createStreetDefTable(QSqlDatabase db, QString dbType)
     }
     else if(dbType == "Sqlite")
     {
-        return SQL::instance()->executeScript(":/sql/Sqlite3/sqlite3_create_streetdef.sql",db);
+        QString commandString = "CREATE TABLE IF NOT EXISTS StreetDef ( \
+            StreetId INTEGER   AUTO_INCREMENT , \
+            Street varchar(50) NOT NULL DEFAULT '' , \
+            Location varchar(30), \
+            StartDate date NOT NULL DEFAULT '2050-01-01', \
+            EndDate date, \
+            StartLatLng text, \
+            EndLatLng text, \
+            Length decimal(15,5) NOT NULL DEFAULT 0, \
+            Bounds text, \
+            Segments text, \
+            Comment text, \
+            Seq INT NOT NULL DEFAULT 1, \
+            lastUpdate timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP, \
+            PRIMARY KEY(StreetId, Seq), \
+            UNIQUE (Street, StartDate) \
+            );";
+
+        return SQL::instance()->executeCommand(commandString,db);
     }
     else
     if(dbType == "PostgreSQL")
@@ -2620,7 +2705,11 @@ bool ExportSql::exportTable(QString inTable)
         sendProgress();
     }
 
-    qDebug()<<"Comments: "+ QString("%1").arg(added)+ " added, "+ QString("%1").arg(updated) + " updated, "+ QString("%1").arg(deleted)+ " deleted, "+ QString("%1").arg(notUpdated)+ " not updated, "+QString("%1").arg(errors)+ " errors\n";
+    _resultString.append( QString("%1:").arg(table)+ QString("%1").arg(added)+ " added, "+
+                        QString("%1").arg(updated) + " updated, "+ QString("%1").arg(deleted)+
+                        " deleted, "+ QString("%1").arg(notUpdated)+ " not updated, "+
+                        QString("%1").arg(errors)+ " errors\n");
+    qDebug() << _resultString;
     emit uncheck("chk"+table);
 
     return true;

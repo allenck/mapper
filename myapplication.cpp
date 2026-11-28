@@ -2,11 +2,16 @@
 #include <QEvent>
 #include <QDebug>
 #include "exceptions.h"
+#include <QStyleFactory>
 
 MyApplication::MyApplication(int &argc, char *argv[]) :
   QApplication(argc, argv)
 {
     //qApp->setStyleSheet("QWidget { background-color: #FFFDD0 }");
+    QStringList styles = QStyleFactory::keys();
+    if(styles.contains("Windows11"))
+        qApp->setStyle("Windows11");
+
 }
 
 bool MyApplication::notify(QObject *receiver_, QEvent *event_)

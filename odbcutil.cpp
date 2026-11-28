@@ -1,5 +1,6 @@
 #include "odbcutil.h"
 #include "QtWidgets/qcombobox.h"
+#include "dialogselectlist.h"
 #include "exceptions.h"
 #include "qdir.h"
 #include "qsettings.h"
@@ -8,6 +9,7 @@
 #include <QHostInfo>
 #include <QMessageBox>
 #include "dsn.h"
+#include "mainwindow.h"
 #ifdef Q_OS_WIN
 //#include <qt_windows.h> // Includes Windows.h safely in Qt environments
 #include "registrywatcher.h"
@@ -34,7 +36,7 @@ void ODBCUtil::initialize()
 #endif
     dsnByName.clear();
     dsnByType.clear();
-    _dsnList.clear();
+    //_dsnList.clear();
 #ifndef Q_OS_WIN
     getDrivers();
     getDSNs(QDir::home().absolutePath() + QDir::separator()+ ".odbc.ini");
@@ -300,6 +302,88 @@ void ODBCUtil::getDSNs(QString odbcini)
                 QList<QPair<QString, QString> > pairMap = parseSection();
                 if(sectionName == "ODBC" || sectionName == "ODBC Data Sources")
                     continue;
+                if(sectionName == "ODBC File DSN")
+                {
+                    if(pairMap.count()> 0)
+                    {
+                        qDebug() << "file DSN dir " << pairMap.at(0);
+                        QPair<QString,QString> pair = pairMap.at(0);
+                        QDir fileDsnDir(pair.second);
+                        QStringList nameFilter;
+                        nameFilter << "*.dsn";
+                        fileDsnDir.setFilter(QDir::Files);
+                        fileDsnDir.setNameFilters(nameFilter);
+                        QFileInfoList fileList = fileDsnDir.entryInfoList();
+                        foreach (QFileInfo info, fileList) {
+                            QFile file(info.absoluteFilePath());
+                            DSN* dsn = nullptr;
+                            if(file.open(QIODevice::ReadOnly | QIODevice::Text))
+                            {
+                                dsn = new DSN();
+                                dsn->name = info.fileName();
+                                while (!file.atEnd()) {
+                                    QString line = file.readLine();
+                                    if(line.isEmpty())
+                                        continue;
+                                    if(line.startsWith("#"))
+                                        continue;
+                                    QStringList sl = line.split("=");
+                                    if(sl.count() == 2)
+                                    {
+                                        dsn->addPair(sl.at(0).trimmed(), sl.at(1).trimmed());
+                                        QString key = sl.at(0).trimmed();
+                                        QString value = sl.at(1).trimmed();
+                                        if(key.compare("DRIVER",Qt::CaseInsensitive)==0){
+                                            dsn->setDriver(value);
+                                            dsn->setDriverName(value);
+                                            dsn->setLib(drvByName.value(value)->lib);
+                                            dsn->addPair("TYPE",drvByName.value(value)->type);
+                                        }
+                                        else
+                                            if(key.compare("SERVER",Qt::CaseInsensitive)==0)
+                                                dsn->server = value;
+                                            else
+                                                if(key.compare("DATABASE",Qt::CaseInsensitive)==0)
+                                                    dsn->database = value;
+                                                else
+                                                    if(key.compare("USER",Qt::CaseInsensitive)==0)
+                                                        dsn->userId = value;
+                                                    else
+                                                        if(key.compare("PASSWORD",Qt::CaseInsensitive)==0)
+                                                            dsn->pwdInDsn = value;
+                                                        else
+                                                            if(key.compare("DESCRIPTION",Qt::CaseInsensitive)==0)
+                                                                dsn->descr = value;
+                                                            else
+                                                                if(key.compare("TYPE",Qt::CaseInsensitive)==0)
+                                                                    dsn->type = value;
+                                                                else
+                                                                    if(key.compare("USER",Qt::CaseInsensitive)==0)
+                                                                        dsn->userId = value;
+                                                                    else
+                                                                        if(key.compare("LOCATION",Qt::CaseInsensitive)==0)
+                                                                            dsn->location = value;
+                                                                        else
+                                                                            if(key.compare("SETUP",Qt::CaseInsensitive)==0)
+                                                                                dsn->setup = value;
+                                                                            else
+                                                                                if(key.compare("SSLMODE",Qt::CaseInsensitive)==0)
+                                                                                    dsn->sslMode = value;
+                                    }
+                                }
+                                file.close();
+                                dsnByName.insert(dsn->name,dsn);
+                                if(!dsn->type.isEmpty())
+                                    dsnByType.insert(dsn->type, dsn);
+                            }
+                            else
+                            {
+                                qCritical() << "error opening file " << info.fileName() << " "<< file.errorString();
+                            }
+                        }
+                    }
+                    continue;
+                }
                 DSN* dsn = nullptr;
                 // if(sectionName == "ODBC Data Sources")
                 // {
@@ -340,7 +424,7 @@ void ODBCUtil::getDSNs(QString odbcini)
                     DSN* dsn = dsnByName.value(sectionName, new DSN());
                     dsn = new DSN();
                     dsn->_pairMap = new QMap<QString,QString>();
-                    _dsnList.append(dsn);
+                    //_dsnList.append(dsn);
                     if(dsn->name.isEmpty())
                     {
                         dsn->name = sectionName;
@@ -467,7 +551,7 @@ void ODBCUtil::fillDSNCombo(QComboBox* box, QString type, QString city)
     box->clear();
     int ix =0;
     if(type.isEmpty())
-        _selectDsnList = this->_dsnList;
+        _selectDsnList = this->dsnByName.values();
     else
         _selectDsnList = dsnByType.values(type);
 
@@ -638,7 +722,7 @@ void ODBCUtil::getWinDSNs()
     //odbcPairMap.clear();
     dsnByName.clear();
     dsnByType.clear();
-    _dsnList.clear();
+    //_dsnList.clear();
     bool bUserDsn = true; // first pass true, second pass false (Systen DSNs)
     foreach (QString hive, hives) {
         QString path = hive + "\\Software\\ODBC\\ODBC.INI\\ODBC Data Sources";
@@ -650,7 +734,7 @@ void ODBCUtil::getWinDSNs()
             QString regKey = QString(hive+"\\Software\\ODBC\\ODBC.INI\\") + key;
             QSettings winReg(regKey,QSettings::NativeFormat);
             _dsn = new DSN();
-            _dsnList.append(_dsn);
+            //_dsnList.append(_dsn);
             _dsn->name = key;
             _dsn->userDsn = bUserDsn;
             iniKeys = winReg.childKeys();
@@ -867,6 +951,136 @@ void ODBCUtil::getWinDSNs()
             _dsn->verifyServerAccessibility(host,port);
         } // end of hive
         bUserDsn = false;
+// ***** process File DSNs
+        path = hive + "\\Software\\ODBC\\ODBC.INI\\ODBC File DSN";
+        //names = QSettings(path,QSettings::NativeFormat).childKeys();
+        QSettings winReg(path,QSettings::NativeFormat);
+        QStringList iniKeys = winReg.childKeys();
+        for(QString iniKey3 : iniKeys)
+        {
+            QPair<QString,QString>  pair(iniKey3, winReg.value(iniKey3).toString());
+            qDebug() << "file DSN dir " << pair.second;
+
+            QDir fileDsnDir(pair.second);
+            QStringList nameFilter;
+            nameFilter << "*.dsn";
+            fileDsnDir.setFilter(QDir::Files);
+            fileDsnDir.setNameFilters(nameFilter);
+            QFileInfoList fileList = fileDsnDir.entryInfoList();
+            foreach (QFileInfo info, fileList)
+            {
+                QFile file(info.absoluteFilePath());
+                DSN* dsn = nullptr;
+                if(file.open(QIODevice::ReadOnly | QIODevice::Text))
+                {
+                    QTextStream in(&file);
+                    //in.setCodec("UTF-8");
+                    dsn = new DSN();
+                    dsn->name = info.fileName();
+                    while (!in.atEnd()) {
+                        QString line = in.readLine();
+                        if(line.isEmpty())
+                            continue;
+                        if(line.startsWith("#"))
+                            continue;
+                        QStringList sl = line.split("=");
+                        if(sl.count() == 2)
+                        {
+                            dsn->addPair(sl.at(0).trimmed(), sl.at(1).trimmed());
+                            QString key = sl.at(0).trimmed();
+                            QString value = sl.at(1).trimmed();
+                            if(QString::compare(key, "DRIVER",Qt::CaseInsensitive)==0)
+                            {
+                                dsn->setDriver(value);
+                                dsn->setDriverName(value);
+                                if(drvByName.value(value))
+                                {
+                                    dsn->setLib(drvByName.value(value)->lib);
+                                }
+                                else
+                                {
+                                    qCritical() << "DSN " << _dsn->name <<" has an invalid driver: " << _dsn->driverName();
+                                    if(file.isWritable())
+                                    {
+                                        QStringList driverList = drvByName.keys();
+                                        DialogSelectList dlg(driverList,MainWindow::instance());
+                                        dlg.setInstructions(tr("The driver name %1 is not found.\n Select a new driver from the list."));
+                                        if(dlg.exec()== QDialog::Accepted)
+                                        {
+                                            dsn->setLib(drvByName.value(dlg.getResult())->lib);
+                                            file.close();
+                                            if(file.open(QIODevice::WriteOnly | QIODevice::Text | QIODevice::Truncate))
+                                            {
+                                                QTextStream stream(&file);
+                                                stream << "[ODBC]\n";
+                                                QMapIterator<QString, QString> iter(*dsn->pairMap());
+                                                while(iter.hasNext())
+                                                {
+                                                    iter.next();
+                                                    if(iter.key() == "DRIVER")
+                                                        stream << "DRIVER=" << dsn->lib() <<"\n";
+                                                    else
+                                                        stream << iter.key() << "=" << iter.value() << "\n";
+                                                }
+                                                file.flush();
+                                                file.close();
+                                            }
+                                            else
+                                            {
+                                                qCritical() << "error writing file " << info.fileName() << " "<< file.errorString();
+                                            }
+                                        }
+                                    }
+                                    if(dsn->lib().isEmpty())
+                                        continue;
+                                }
+                                dsn->addPair("TYPE",drvByName.value(value)->type);
+                            }
+                            else
+                            {
+                                if(key.compare("SERVER",Qt::CaseInsensitive)==0)
+                                    dsn->server = value;
+                                else
+                                if(key.compare("DATABASE",Qt::CaseInsensitive)==0)
+                                    dsn->database = value;
+                                else
+                                    if(key.compare("USER",Qt::CaseInsensitive)==0)
+                                        dsn->userId = value;
+                                else
+                                    if(key.compare("PASSWORD",Qt::CaseInsensitive)==0)
+                                        dsn->pwdInDsn = value;
+                                else
+                                    if(key.compare("DESCRIPTION",Qt::CaseInsensitive)==0)
+                                        dsn->descr = value;
+                                else
+                                    if(key.compare("TYPE",Qt::CaseInsensitive)==0)
+                                        dsn->type = value;
+                                else
+                                    if(key.compare("USER",Qt::CaseInsensitive)==0)
+                                        dsn->userId = value;
+                                else
+                                    if(key.compare("LOCATION",Qt::CaseInsensitive)==0)
+                                        dsn->location = value;
+                                else
+                                    if(key.compare("SETUP",Qt::CaseInsensitive)==0)
+                                        dsn->setup = value;
+                                else
+                                    if(key.compare("SSLMODE",Qt::CaseInsensitive)==0)
+                                        dsn->sslMode = value;
+                            }
+                       }
+                    }
+                    file.close();
+                    dsnByName.insert(dsn->name, dsn);
+                    if(!dsn->type.isEmpty())
+                        dsnByType.insert(dsn->type, dsn);
+                }
+                else
+                {
+                    qCritical() << "error opening file " << info.fileName() << " "<< file.errorString();
+                }
+            }
+        }
     }
     emit odbc_changed();
 }
@@ -988,7 +1202,7 @@ QList<Driver*> ODBCUtil::drivers(QString type)
 QList<DSN*> ODBCUtil::getDsnList(bool bUserDSN)
 {
     QList<DSN*> list;
-    foreach (DSN* dsn, _dsnList) {
+    foreach (DSN* dsn, dsnByName.values()) {
         if(dsn->userDsn == bUserDSN)
             list.append(dsn);
     }

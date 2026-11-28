@@ -82,6 +82,8 @@
 #include "dialogpreferences.h"
 #include <QSqlDatabase>
 #include "segmentdescription.h"
+#include <QStyleFactory>
+#include "customstylesheet.h"
 
 QString MainWindow::pwd = "";
 QString MainWindow::pgmDir = "";
@@ -105,6 +107,17 @@ MainWindow::MainWindow(int argc, char * argv[], QWidget *parent) :  QMainWindow(
  config = Configuration::instance();
  config->getSettings();
 
+ if(!config->style.isEmpty())
+ {
+     if(config->style == "Custom")
+     {
+         CustomStyleSheet* css = new CustomStyleSheet();
+         css->setStyle("qt_material", config->theme);
+     }
+     else
+         qApp->setStyle(QStyleFactory::create(config->style));
+
+ }
  // see if there are any command line overrides
  if(argc >= 3)
  {
@@ -714,7 +727,7 @@ void MainWindow::createBridge()
     //! The object we will expose to JavaScript engine:
     //m_bridge = new WebViewBridge(LatLng(m_latitude, m_longitude), m_zoom, config->mapType, config->mapId, options, this);
     m_bridge = new WebViewBridge(config->currCity->center, config->currCity->zoom, config->currCity->mapType,
-                                 config->currCity->mapId, options, this);
+                                 config->currCity->mapId, options, config->bRunInBrowser, this);
     LatLng latLng = config->currCity->center;
     qInfo() << tr("map center lat: %1 lng: %2 ").arg(latLng.lat(),0,'f',8).arg(latLng.lon(),0,'f',8);
 
@@ -2072,6 +2085,48 @@ void MainWindow::createMenus()
     connectionsMenu->addAction(removeCityAct);
     connectionsMenu->addAction(updateParametersAct);
 
+    QMenu* styleMenu = new QMenu(tr("Style"));
+    QStringList styles = QStyleFactory::keys();
+    QAction* act;
+    for(QString style : styles )
+    {
+        act = new QAction(style,this);
+        act->setCheckable(true);
+        if(style == config->style)
+            act->setChecked(true);
+        styleMenu->addAction(act);
+        connect(act,&QAction::triggered,this,[=]{
+            qApp->setStyle(QStyleFactory::create(style));
+            config->style = style;
+            config->theme = "";
+        });
+    }
+    CustomStyleSheet* css = new CustomStyleSheet();
+    //act = css->createStyleAction("qt_material", "dark_blue");
+    QMenu* customMenu = new QMenu("Custom style");
+    styleMenu->addMenu(customMenu);
+    customMenu->addAction(css->createWidgetAction());
+    styleMenu->addSeparator();
+    act = new QAction(tr("Remove Custom style"),this);
+    connect(act, &QAction::triggered,this,[=]{
+        qApp->setStyleSheet("");
+    });
+    styleMenu->addAction(act);
+    // QVariant var = config->palette;
+    // QPalette p;
+    // if (var.canConvert<QPalette>()) {
+    //     QPalette pal = var.value<QPalette>();
+    // }
+    // //if(p.)
+    // {
+    //     act = new QAction(tr("Restore default palette"),this);
+    //     styleMenu->addAction(act);
+    //     connect(act, &QAction::triggered,this, [=]{
+    //         qApp->setPalette(p);
+    //         config->theme = "";
+    //         config->style = "";
+    //     });
+    // }
     toolsMenu = new Menu(tr("Tools"));
     toolsMenu->addAction(addRouteAct);
     toolsMenu->addAction(addSegmentAct);
@@ -2096,6 +2151,7 @@ void MainWindow::createMenus()
     //toolsMenu->addAction(editStreetsAct);
     toolsMenu->addAction(updateStreetsAct);
     toolsMenu->addAction(editCommentsAct);
+    toolsMenu->addMenu(styleMenu);
 #ifdef _DEBUG
     toolsMenu->addSeparator();
     toolsMenu->addSection("Debug");
@@ -2142,7 +2198,7 @@ void MainWindow::createMenus()
       mapSourceMenu = new Menu(tr("Map Source"));
       //mapSourceMenu->addAction(createMapSourceAction());
       QActionGroup* grp = new QActionGroup(this);
-      QAction* act = new QAction(tr("Google Maps"),this);
+      act = new QAction(tr("Google Maps"),this);
       act->setData(0);
       act->setCheckable(true);
       if(config->mapSource == config->GOOGLEMAPS)
@@ -5288,6 +5344,7 @@ void MainWindow::selectSegment(int seg)
      ui->segmentSelectionWidget->cbStreets_currentIndexChanged(ix);
      ui->segmentSelectionWidget->cbSegments()->setCurrentText(si.description());
  }
+ segmentSelected(0,seg);
 }
 
 void MainWindow::segmentChanged(qint32 changedSegment, qint32 newSegment)
@@ -5859,12 +5916,16 @@ void MainWindow::on_showDebugMessages(bool b)
 void MainWindow::on_runInBrowser(bool bRunInBrowser)
 {
     setCursor(Qt::WaitCursor);
- if(!bRunInBrowser)
+ if(m_bridge->_bRunInBrowser)
  {
-  m_bridge->processScript("alertClose");
+  m_bridge->processScript("alertClose"); // tell user he/she can close the browser window
  }
+ bReloadInProgress = true;
+ qApp->processEvents();
  m_bridge->m_server->close();
  delete m_bridge;
+ config->bRunInBrowser = bRunInBrowser;
+
  createBridge();  // create the webViewBridge
  if(bRunInBrowser)
  {
@@ -5876,8 +5937,8 @@ void MainWindow::on_runInBrowser(bool bRunInBrowser)
   ui->groupBox_2->setVisible(true);
   openWebViewPanel();
  }
- config->bRunInBrowser = bRunInBrowser;
  config->saveSettings();
+ bReloadInProgress = false;
 
 }
 
@@ -5942,6 +6003,7 @@ void MainWindow::on_linkClicked(QUrl url)
 bool MainWindow::openBrowserWindow()
 {
  // open map display in browser window
+    setCursor(Qt::WaitCursor);
     ui->groupBox->setMaximumWidth(16777215);
      QString cwd = QDir::currentPath();
 #ifdef Q_OS_WIN
@@ -5985,12 +6047,14 @@ bool MainWindow::openBrowserWindow()
             bAdd = true;
         }
     }
+    setCursor(Qt::ArrowCursor);
 
    return true;
 }
 
 bool MainWindow::openWebViewPanel()
 {
+    setCursor(Qt::WaitCursor);
      webView = ui->webView;
 
      ui->groupBox_2->setVisible(true);
@@ -6021,6 +6085,7 @@ bool MainWindow::openWebViewPanel()
             qDebug() << "accepting certificate";
             return error.acceptCertificate();
         }
+        setCursor(Qt::ArrowCursor);
 
         return error.defer();
      });
@@ -6056,6 +6121,7 @@ bool MainWindow::openWebViewPanel()
             bAdd = true;
         }
     }
+    setCursor(Qt::ArrowCursor);
     return true;
 }
 
@@ -6257,20 +6323,21 @@ bool MainWindow::verifyAPIKey(QString path, QString apiKey)
 
 void MainWindow::onWebSocketClosed()
 {
-  if(!config->bRunInBrowser)
-  {
-     //QMessageBox::critical(this, tr("Browser closed"), tr("The browser window has closed"));
-   QMessageBox *mbox = new QMessageBox;
-   mbox->setWindowTitle(tr("Browser closed"));
-   mbox->setText("The browser window has closed");
-   mbox->show();
-   QTimer::singleShot(2000, mbox, SLOT(hide()));
-   if(m_bridge)
-    m_bridge->channel = nullptr;
-   // if(!bReloadInProgress)
-   //      reloadMap();
-  }
-  else
+    // if(!config->bRunInBrowser)
+    // {
+    //    //QMessageBox::critical(this, tr("Browser closed"), tr("The browser window has closed"));
+    //  QMessageBox *mbox = new QMessageBox;
+    //  mbox->setWindowTitle(tr("Browser closed"));
+    //  mbox->setText("The browser window has closed");
+    //  mbox->show();
+    //  QTimer::singleShot(2000, mbox, SLOT(hide()));
+    //  if(m_bridge)
+    //   m_bridge->channel = nullptr;
+    //  // if(!bReloadInProgress)
+    //  //      reloadMap();
+    // }
+    // else
+  if(config->bRunInBrowser)
   {
       // run in browser
       if(!config->bRunInBrowser)
@@ -6367,7 +6434,7 @@ void MainWindow::enableControls( bool b)
     ui->cbRoute->setEnabled(b);
     ui->cbCompany->setEnabled(b);
     ui->btnClear->setEnabled(b);
-    ui->btnBack->setEnabled(b);
+    //ui->btnBack->setEnabled(b);
     ui->btnDisplayRoute->setEnabled(b);
     ui->sbRoute->setEnabled(b);
     ui->saveImage->setEnabled(b);

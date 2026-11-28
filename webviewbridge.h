@@ -22,11 +22,12 @@ class WebViewBridge : public QObject
     Q_PROPERTY(QString options READ options  NOTIFY  onOptionsChanged )
     Q_PROPERTY(QVariant myRslt MEMBER _myRslt WRITE setMyRslt NOTIFY myRsltChanged FINAL)
     Q_PROPERTY(int opacitycurOpacity READ curOpacity WRITE setCurOpacity NOTIFY curOpacityChanged FINAL)
+    Q_PROPERTY(bool bRunInBrowser  READ runInBrowser WRITE setRunInBrowser NOTIFY runInBrowserChanged FINAL)
 
 public:
     // 2. Constructor
     explicit WebViewBridge(QObject *parent = nullptr);
-    WebViewBridge(LatLng latLng, int zoom, QString mapType, QString mapId, QString options, QObject *parent = 0);
+    WebViewBridge(LatLng latLng, int zoom, QString mapType, QString mapId, QString options, bool bRunInBrowser, QObject *parent = 0);
 
     // 3. Getter Functions
     QString curName() const { return _name; }
@@ -37,6 +38,9 @@ public:
     QString curMapId() const { return _mapId; }
     QString options() const { return _options; }
     int curOpacity() const {return _opacity;}
+    bool runInBrowser(){return _bRunInBrowser;}
+    void setRunInBrowser(bool bRunInBrowser){_bRunInBrowser = bRunInBrowser;}
+
     MainWindow* m_parent = nullptr;
     LatLng curLatLng();
     //bool runInBrowser();
@@ -144,6 +148,7 @@ signals:
     void onOptionsChanged();
     void myRsltChanged();
     void curOpacityChanged();
+    void runInBrowserChanged();
 
     void executeScript(QString func, QString parms);
     QT_DEPRECATED void executeScript2(QString func, QString parms, QString name, QString value);
@@ -182,6 +187,7 @@ private:
     QString _mapId;
     LatLng _latLng; // Macro links directly to this via MEMBER
     QString _options;
+    bool _bRunInBrowser;
     int _opacity;
     static WebViewBridge* _instance;
     bool bResultReceived;
