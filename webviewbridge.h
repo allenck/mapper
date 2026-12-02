@@ -19,6 +19,7 @@ class WebViewBridge : public QObject
     Q_PROPERTY(QString mapType READ curMapType WRITE setMapType NOTIFY onMapTypeChanged FINAL)
     Q_PROPERTY(QString mapId READ curMapId WRITE setMapId NOTIFY onMapIdChanged)
     Q_PROPERTY(LatLng latLng MEMBER _latLng WRITE setLatLng NOTIFY onLatLngChanged)
+    Q_PROPERTY(QJsonValue bounds READ curBounds WRITE setBounds NOTIFY boundsChanged FINAL)
     Q_PROPERTY(QString options READ options  NOTIFY  onOptionsChanged )
     Q_PROPERTY(QVariant myRslt MEMBER _myRslt WRITE setMyRslt NOTIFY myRsltChanged FINAL)
     Q_PROPERTY(int opacitycurOpacity READ curOpacity WRITE setCurOpacity NOTIFY curOpacityChanged FINAL)
@@ -42,7 +43,9 @@ public:
     void setRunInBrowser(bool bRunInBrowser){_bRunInBrowser = bRunInBrowser;}
 
     MainWindow* m_parent = nullptr;
-    LatLng curLatLng();
+    LatLng curLatLng() {return _latLng;}
+    QJsonValue curBounds() {return _bounds;}
+    Bounds getBounds();
     //bool runInBrowser();
     void processScript(QString func, QString parms);
     void processScript(QString func);
@@ -86,6 +89,7 @@ public slots:
     void setMapType(const QString &mapType);
     void setMapId(const QString &mapId);
     void setLatLng(const LatLng &latLng);
+    void setBounds(const QJsonValue &bounds);
     void setCurOpacity(const int opacity);
 
     void selectSegment(qint32 i, qint32 SegmentId); //19
@@ -136,6 +140,7 @@ public slots:
     void mapTypeChanged();
     //void zoomChanged(int zoom);
 
+
 signals:
     // 5. Notification Signals
     void onNameChanged();
@@ -149,6 +154,7 @@ signals:
     void myRsltChanged();
     void curOpacityChanged();
     void runInBrowserChanged();
+    void boundsChanged();
 
     void executeScript(QString func, QString parms);
     QT_DEPRECATED void executeScript2(QString func, QString parms, QString name, QString value);
@@ -186,6 +192,7 @@ private:
     QString _mapType;
     QString _mapId;
     LatLng _latLng; // Macro links directly to this via MEMBER
+    QJsonValue _bounds;
     QString _options;
     bool _bRunInBrowser;
     int _opacity;

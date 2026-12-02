@@ -1,15 +1,14 @@
 #ifndef BOUNDS_H
 #define BOUNDS_H
 
-#include <QObject>
+#include <QRectF>
 #include "latlng.h"
 
 class LatLng;
-class Bounds : public QObject
+class Bounds : public QRectF
 {
-    Q_OBJECT
 public:
-    Bounds(QObject* parent =0);
+    Bounds();
     Bounds(LatLng sw, LatLng ne);
     Bounds(QString bnds);
     ~Bounds();
@@ -19,8 +18,8 @@ public:
     bool checkValid();
     bool updateBounds(LatLng pt);
     bool updateBounds(Bounds bnds);
-    void setBottomLeft(LatLng pt) {_swPt = pt;}
-    void setTopRight(LatLng pt){_nePt = pt;};
+    void setBottomLeft(LatLng pt) {_swPt = pt;_swLat = pt.lat();_swLon=pt.lon();}
+    void setTopRight(LatLng pt){_nePt = pt;_neLat=pt.lat();_neLon=pt.lon();};
     bool intersects(Bounds o);
     void operator=(const Bounds& other){
         _swPt = other._swPt;
@@ -30,6 +29,10 @@ public:
         _swLat = other._swLat;
         _swLon = other._swLon;
         bBoundsValid = other.bBoundsValid;
+    }
+    bool operator==(const Bounds& other)
+    {
+        return _swPt == other._swPt && _nePt == other._nePt;
     }
 
     LatLng swPt() const;
@@ -42,7 +45,7 @@ public:
 private:
     LatLng _swPt;
     LatLng _nePt;
-    bool bBoundsValid;
+    bool bBoundsValid =false;
     //float _swLat, _swLon, _neLat, _neLon;
     double _neLat, _neLon, _swLat, _swLon;
     QStringList sl;

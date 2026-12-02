@@ -49,7 +49,7 @@ public:
      DELETE,
      MODIFY
     };
-    bool isTransactionActive();
+    bool isTransactionActive(QSqlDatabase db = QSqlDatabase::database(SQL::_connectionName));
     QList<RouteInfo> routeList;
     QList<RouteInfo> getRoutesByEndDate();
     QList<RouteInfo> getRoutesByEndDate(qint32 companyKey);
@@ -65,7 +65,7 @@ public:
     QMap<int, SegmentInfo> getSegmentInfoList(QString locality = " ", QString street = "");
     QStringList getLocations();
     //QT_DEPRECATED SegmentInfo getSegmentInfo(qint32 segmentId);
-    SegmentInfo getSegmentInfo(qint32 SegmentId);
+    SegmentInfo getSegmentInfo(qint32 SegmentId, QSqlDatabase db = QSqlDatabase::database(SQL::_connectionName));
     SegmentInfo getSegmentIdForDescription(QString);
     QList<SegmentData *> getRouteSegmentsInOrder(qint32 route, QString name, int companyKey, QDate date);
     QList<SegmentData*> getRouteSegmentsForDate(QDate date, int companyKey);
@@ -78,9 +78,9 @@ public:
     double intersectingAngle(SegmentData sd, SegmentData sd2);
 //    Q_DECL_DEPRECATED bool addPoint( qint32 pt, qint32 SegmentId, double BeginLat, double BeginLon,  double EndLat, double EndLon,  QString StreetName);
 //    Q_DECL_DEPRECATED bool movePoint(qint32 pt, qint32 SegmentId, double BeginLat, double BeginLon);
-    void beginTransaction (QString name);
-    void commitTransaction (QString name);
-    void rollbackTransaction (QString name);
+    void beginTransaction (QString name,QSqlDatabase db = QSqlDatabase::database(SQL::_connectionName));
+    void commitTransaction (QString name, QSqlDatabase db = QSqlDatabase::database(SQL::_connectionName));
+    void rollbackTransaction (QString name,QSqlDatabase db = QSqlDatabase::database(SQL::_connectionName));
     QString dateFormat(){return _dtFormat;}
     void setDateFormat(QString dateFormat){_dtFormat = dateFormat;}
 
@@ -99,7 +99,7 @@ public:
     QList<CompanyData *> getCompanies();
     QList<CompanyData*> getCompaniesInDateRange(QDate startDate, QDate endDate);
     bool updateCompany(CompanyData* cd);
-    CompanyData *getCompany(qint32 companyKey);
+    CompanyData *getCompany(qint32 companyKey,QSqlDatabase db = QSqlDatabase::database(_connectionName));
     //QT_DEPRECATED QList<RouteData> getRouteDatasForDate(qint32 route, QString name, int companyKey, QString date);
     QList<SegmentData*> getSegmentDatasForDate(qint32 route, QString name, int companyKey, QDate date);
     //QList<SegmentData *> getRouteDatasForendDateDate(int segmentId, QDate date);
@@ -107,12 +107,12 @@ public:
     bool saveRouteSequence(RouteInfo ri, int firstSegment, QString whichEnd);
     bool doesAltRouteExist(int route, QString alphaRoute);
     qint32 addAltRoute(QString routeAlpha, QString routePrefix);
-    bool addAltRoute(int routeNum, QString routeAlpha, QString routePrefix);
+    bool addAltRoute(int routeNum, QString routeAlpha, QString routePrefix,QSqlDatabase db = QSqlDatabase::database(SQL::_connectionName));
     bool updateAltRoute(int route, QString routeAlpha);
     bool deleteRouteSegment(SegmentData sd, bool bNotify= false);
     //bool deleteRouteSegment(qint32 route, int routeid, qint32 SegmentId, QString startDate, QString endDate, QString routeStartDate, QString routeEndDate);
     bool deleteRouteSegment(qint32 route, int routeId, qint32 SegmentId, QDate startDate, QDate endDate);
-    bool addSegmentToRoute(SegmentData *sd, bool notify = true);
+    bool addSegmentToRoute(SegmentData *sd, bool notify = true, QSqlDatabase db = QSqlDatabase::database(_connectionName));
     //bool addSegmentToRoute(RouteData rd);
     // QT_DEPRECATED bool addSegmentToRoute(qint32 routeNbr, QString routeName, QDate startDate, QDate endDate,
     //                        qint32 SegmentId, qint32 companyKey, qint32 tractionType, QString direction,
@@ -131,12 +131,12 @@ public:
     RouteSeq getRouteSeq(RouteInfo rd);
     bool deleteRouteSeq(RouteSeq rs);
     bool addRouteSeq(RouteSeq rs);
-    bool updateCompany(qint32 companyKey, qint32 route);
+    bool updateCompany(qint32 companyKey, qint32 route,QSqlDatabase db = QSqlDatabase::database(SQL::_connectionName));
     Q_DECL_DEPRECATED void setConfig(Configuration *config);
     QList<QString> getRouteNames(qint32 route);
     qint32 getRouteCompany(qint32 route);
     bool getParameters(Parameters *parms, QString serverType, QSqlDatabase db = QSqlDatabase::database(_connectionName));
-    bool insertParameters(Parameters, QSqlDatabase db);
+    bool insertParameters(Parameters *, QSqlDatabase db = QSqlDatabase::database(_connectionName));
     bool updateParameters(Parameters parms, QSqlDatabase db= QSqlDatabase::database(_connectionName));
     QList<SegmentData *> getRouteSegmentsBySegment(qint32 segmentId);
     QList<SegmentData> getRouteSegmentsBySegment(int route, qint32 segmentId);
@@ -160,9 +160,9 @@ public:
     bool deleteSegment(qint32 SegmentId);
     qint32 getDefaultCompany(qint32 route, QDate date);
     LatLng getPointInfo(qint32 pt, qint32 SegmentId);
-    qint32 addCompany(QString name, qint32 route, QString startDate, QString endDate);
+    qint32 addCompany(QString name, qint32 route, QString startDate, QString endDate, QSqlDatabase db = QSqlDatabase::database(SQL::_connectionName));
     QT_DEPRECATED qint32 addSegment(QString Description, QString OneWay, int tracks, RouteType routeType, const QList<LatLng> pointList, QString Location, bool * bAlreadyExists, bool forceInsert= false);
-    qint32 addSegment(SegmentInfo sd, bool *bAlreadyExists, bool forceInsert);
+    qint32 addSegment(SegmentInfo sd, bool *bAlreadyExists, bool forceInsert,QSqlDatabase db= QSqlDatabase::database(_connectionName));
     qint32 splitSegment(qint32 pt, qint32 SegmentId, QString oldDesc, QString oldOneWay, QString newDesc, QString newOneWay, RouteType routeType, RouteType newRouteType, int oldTracks, int newTracks, QString oldStreet, QString newStreet);
     SegmentData *getSegmentData(qint32 route, qint32 SegmentId, QString startDate, QString endDate);
     QList<SegmentData *> getSegmentDataList(RouteInfo rd);
@@ -232,7 +232,7 @@ public:
     bool addColumn(QString table, QString name, QString type, QString after = "");
     bool updateSegmentsTable();
     bool updateSegment(SegmentInfo *sd, bool bNotify = true);
-    bool updateSegment(SegmentData* sd);
+    bool updateSegment(SegmentData* sd,QSqlDatabase db = QSqlDatabase::database(SQL::_connectionName));
     //QT_DEPRECATED bool updateSegment(SegmentInfo* );
     bool updateTractionType(qint32 tractionType, QString description, QString displayColor, int routeType,
                             QSqlDatabase db = QSqlDatabase::database(_connectionName));
@@ -291,7 +291,7 @@ public:
     //bool splitSegmentDataForCompany(SegmentData sd);
     bool scanRoutes(QList<RouteInfo> routes);
     bool populateRouteId();
-    qint32 addRouteName(RouteInfo ri, bool *bAlreadyExists);
+    qint32 addRouteName(RouteInfo ri, bool *bAlreadyExists, QSqlDatabase db = QSqlDatabase::database(SQL::_connectionName));
     RouteInfo getRouteName(int routeId);
     int getRouteId(QString routeName);
     bool updateRouteName(RouteInfo ri);

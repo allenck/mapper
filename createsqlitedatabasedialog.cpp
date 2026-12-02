@@ -22,7 +22,7 @@ CreateSqliteDatabaseDialog::CreateSqliteDatabaseDialog(LatLng* latLng, QWidget *
  ui->btnBrowse->setEnabled(true);
  ui->cbCities->clear();
  ui->cbCities->addItem(strNew);
- foreach(City* c, config->cityList)
+ foreach(City* c, config->cityList())
  {
   ui->cbCities->addItem(c->name());
  }
@@ -180,18 +180,18 @@ void CreateSqliteDatabaseDialog::on_btnOk_clicked()
    {
     City* nc = new City();
     nc->setName(ui->cbCities->currentText());
-    nc->id = cId = config->cityList.count();
+    //nc->id = cId = config->cityList().count();
     nc->center = LatLng(latLng->lat(),latLng->lon());
     nc->mapType = "roadmap";
     nc->zoom = 10;
     nc->curConnectionId = 0;
-    config->cityList.append(nc);
+    config->addCity(nc);
    }
    else
    {
     cId = ui->cbCities->currentIndex()-1;
    }
-   c = config->cityList.at(cId);
+   c = config->cityList().at(cId);
 
    Connection* cn = new Connection();
    cn->setServerType("Sqlite");

@@ -62,7 +62,7 @@ bool Overlay::importXml(QString fileName)
   {
     // ov->setCenter(ov->bounds().center());
     // qDebug() << "center: "<< ov->center().toString();
-    foreach (City* c, Configuration::instance()->cityList) {
+    foreach (City* c, Configuration::instance()->cityList()) {
         if(c->bounds().intersects(ov->_bounds) || c->bounds().contains(ov->_bounds))
             ov->cityName = c->name();
     }
@@ -205,7 +205,7 @@ QList<Overlay*>* Overlay::processWmsCapabilities()
                             ov->setBounds(bounds);
                             if(bounds.isValid())
                             {
-                                foreach (City* c, Configuration::instance()->cityList) {
+                                foreach (City* c, Configuration::instance()->cityList()) {
                                     if (c->bounds().intersects(bounds) || c->bounds().contains(bounds))
                                     {
                                         ov->cityName = c->name();
@@ -404,7 +404,7 @@ void Overlay::processTileMapResource()
          }
          if(bounds.isValid())
          {
-             foreach(City*c, Configuration::instance()->cityList)
+             foreach(City*c, Configuration::instance()->cityList())
              {
                  if(c->bounds().isValid() && (c->bounds().contains(bounds)|| c->bounds().intersects(bounds)))
                      cityName = c->name();
@@ -466,7 +466,7 @@ void Overlay::processTileMapResource()
        // find city name
        LatLng center = Bounds().center();
        //ui->edCity->setPlaceholderText(tr("enter city name"));
-       for(City* city : Configuration::instance()->cityList)
+       for(City* city : Configuration::instance()->cityList())
        {
         if(city->bounds().contains(center))
         {

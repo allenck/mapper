@@ -14,7 +14,7 @@ RemoveCityDialog::RemoveCityDialog(QWidget *parent) :
     ui->setupUi(this);
     ui->comboBox->clear();
     Configuration* config = Configuration::instance();
-    foreach (City* city, Configuration::instance()->cityList) {
+    foreach (City* city, Configuration::instance()->cityList()) {
       if(city != config->currCity)
         ui->comboBox->addItem(city->name(), VPtr<City>::asQVariant(city));
     }
@@ -40,14 +40,14 @@ RemoveCityDialog::RemoveCityDialog(QWidget *parent) :
           }
        }
        config->cityNames().removeOne(city->name());
-       config->cityList.removeOne(city);
-       config->cityMap.remove(city->name());
-       config->cityBounds.remove(city->name());
+       config->removeCity(city->name());
+       // config->cityMap.remove(city->name());
+       // config->cityBounds.remove(city->name());
        City* currCity = config->currCity;
-       for(int i= 0; i < config->cityList.count(); i++)
+       for(int i= 0; i < config->cityList().count(); i++)
        {
-          City* c = config->cityList.at(i);
-          c->id = i;
+          City* c = config->cityList().at(i);
+           c->setId(i);
           if(c == currCity)
               config->currentCityId = i;
        }

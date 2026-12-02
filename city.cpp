@@ -37,7 +37,7 @@ void City::addConnection(Connection* connection)
        //     descrByConnection.insert(connect, connect->description());
        // }
    }
-   emit connectionAdded(connection);
+   emit connectionAdded(this, connection);
 }
 
 void City::removeOverlay(Overlay* ov)
@@ -60,7 +60,7 @@ void City::setCityBounds(WebViewBridge* m_bridge)
 
 void City::setCenter(LatLng center){this->center = center;}
 
-void City::setId(int id){this->id = id;}
+void City::setId(int id){this->_id = id;}
 
 QString City::createLabel(QString name)
 {

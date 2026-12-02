@@ -255,13 +255,13 @@ void Configuration::saveSettings2()
         settings->remove("");
 
     settings->beginGroup("Cities");
-    for(int i=0; i< cityList.count(); i++)
+    for(int i=0; i< cityList().count(); i++)
     {
-        City* c = cityList.at(i);
+        City* c = cityList().at(i);
         //settings->setArrayIndex(i);
         settings->beginGroup(c->name());
         //currCity->setName(c->name());
-        settings->setValue("id", c->id);
+        settings->setValue("id", c->id());
         settings->setValue("curUuid",c->curUuid);
         settings->setValue("name", c->name());
         if(c->center.isValid())
@@ -579,12 +579,11 @@ void Configuration::getSettings()
    {
       settings.setArrayIndex(i);
       City* nc = new City();
-      nc->id = settings.value("id").toInt();
+      nc->setId(settings.value("id").toInt());
       nc->setName(settings.value("name").toString());
-      if(!cityList.contains(nc))
+      if(!cityMap.contains(nc->name()))
       {
-         cityList.append(nc);
-         cityMap.insert(nc->name(), nc);
+          addCity(nc);
       }
       LatLng pt;
       //  qDebug() << "lat: " << settings.value("lat",35).toString();
@@ -764,7 +763,7 @@ void Configuration::getSettings()
 
       if(currentCityId < 0)
       {
-         currCity = cityList.at(0);
+         currCity = cityList().at(0);
       }
 
       //qDebug() << "city bounds:" << cityBounds;
@@ -811,10 +810,14 @@ void Configuration::getSettings()
 
 
    //settings.beginGroup("General");
-   currentCityId = settings.value("currCity",0).toInt();
-   if(currentCityId < 0 || currentCityId >= cityList.count())
-      currentCityId = 0;
-   currCity = cityList.at(currentCityId);
+   //currentCityId = settings.value("currCity",0).toInt();
+   // Note: currCityId was read at begiining and may have changed so don't read it again.
+
+   if(currentCityId < 0 || currentCityId >= cityList().count())
+   {
+        currentCityId = 0;
+        currCity = cityList().at(currentCityId);
+   }
    if(currCity->curConnectionId < 0 && currCity->connections.size() == 1)
       currCity->curConnectionId =0;
    currConnection =   currCity->connections.at(currCity->curConnectionId);
@@ -913,8 +916,9 @@ void Configuration::getSettings2()
         odbcUtil = ODBCUtil::instance();
     odbcUtil->initialize();
 
-    // int size = settings.beginReadArray("cities");
-    // if( size == 0)
+    // first get the id of the current city
+    currentCityId = settings.value("currCity").toInt();
+
     QStringList groups = settings.childGroups();
     if(groups.isEmpty())
     {
@@ -971,27 +975,16 @@ void Configuration::getSettings2()
     // load cities
     settings.beginGroup("Cities");
     QStringList cities = settings.childGroups();
-    //for(int i= 0; i < size; i++)
-    QMap<int,City*> cityListById;
+    cityBounds.clear();
+    cityMap.clear();
+    currCity = nullptr;
     foreach (QString city, cities) {
         //settings.setArrayIndex(i);
         settings.beginGroup(city);
         City* nc = new City();
-        nc->id = settings.value("id").toInt();
+        nc->setId(settings.value("id").toInt());
         nc->setName(settings.value("name").toString());
-        // if(!cityList.contains(nc))
-        // {
-        //     cityList.append(nc);
-        //     cityMap.insert(nc->name(), nc);
-        // }
-        if(!cityListById.contains(nc->id))
-        {
-            cityListById.insert(nc->id, nc);
-            cityMap.insert(nc->name(), nc);
-        }
         LatLng pt;
-        //  qDebug() << "lat: " << settings.value("lat",35).toString();
-        //  qDebug() << "lon: " << settings.value("lon",-90).toString();
         pt.setLat(settings.value("lat",35).toDouble());
         pt.setLon(settings.value("lon",-90).toDouble());
         nc->center = pt;
@@ -1046,6 +1039,12 @@ void Configuration::getSettings2()
         // }
 
         nc->setConnectionUniqueId(QUuid::fromString(settings.value("currConnectionUuid").toString()));
+        // add city to various maps;
+        cityMap.insert(nc->name(),nc);
+        cityBounds.insert(nc->name(),nc->bounds());
+        if(currCity == nullptr)
+            currCity = nc;
+
         QString baseAddr;
         baseAddr = QDir::currentPath() +QDir::separator() + "Resources" + QDir::separator()+"databases" + QDir::separator();
         //int sizec = settings.beginReadArray("connections");
@@ -1214,19 +1213,23 @@ void Configuration::getSettings2()
         settings.endGroup();
         nc->connections = connectionsById.values();
         //qDebug() << settings.group();
-        if(currentCityId < 0)
-        {
-            //currCity = cityList.at(0);
-            currCity = cityListById.values().at(0);
-        }
 
-        //qDebug() << "city bounds:" << cityBounds;
+
         settings.endGroup(); // end a city
         qDebug() << settings.group();
     } // end cities
     settings.endGroup(); // end cities
-    cityList = cityListById.values();
-qDebug() << settings.group();
+
+    // reassign id values to city.
+    int i=0;
+    foreach (City* c, cityMap.values()) {
+        c->setId(i);
+        if(currCity->name() == c->name())
+            currentCityId = i;
+        i++;
+    }
+
+    qDebug() << settings.group();
 #if 0 // for testing purposes, create a MySql connection
   City* currCity = cityList.at(3);
 
@@ -1262,23 +1265,22 @@ qDebug() << settings.group();
   currCity->connections.insert(nc->description(),nc);
   //currConnection = nc;
 #endif
-
     //settings.endArray();
     //settings.endGroup();
-
-
 
     //settings.beginGroup("General");
     qDebug() << settings.group();
 
     currentCityId = settings.value("currCity",0).toInt();
-    if(currentCityId < 0 || currentCityId >= cityList.count())
+    if(currentCityId < 0 || currentCityId >= cityList().count())
         currentCityId = 0;
-    currCity = cityList.at(currentCityId);
+    currCity = cityMap.values().at(currentCityId);
     if(currCity->curConnectionId < 0 && currCity->connections.size() == 1)
         currCity->curConnectionId =0;
     currConnection =   currCity->connections.at(currCity->curConnectionId);
+
     qDebug() << "curr connection " << currConnection->connectionName() << " " << currConnection->driver();
+
     bDisplayWebDebug = settings.value("showDebugMessages", false).toBool();
     bRunInBrowser = settings.value("runInBrowser", false).toBool();
     saveImageDir = settings.value("saveImageDir", "").toString();
@@ -1471,25 +1473,37 @@ Configuration* Configuration::instance()
 
 QStringList Configuration::cityNames()
 {
- QStringList result;
- for(City* city : cityList)
-  result.append(city->name());
- return result;
+ // QStringList result;
+ // for(City* city : cityList)
+ //  result.append(city->name());
+ // return result;
+ return cityMap.keys();
 }
 
 void Configuration::addCity(City* city)
 {
     if(!cityMap.contains(city->name()))
     {
-        cityList.append(city);
+        QString currCityName;
+        int currCityId =-1;
+        if(currCity)
+        {
+            currCityName = currCity->name();
+            currCityId = currCity->id();
+        }
+
         cityMap.insert(city->name(), city);
-        if(city->bounds().isValid())
-         cityBounds.insert(city->name(), city->bounds());
-        currCity = city;
-        city->setId(cityList.count()-1);
-        currentCityId = city->id;
+        cityBounds.clear();
+        for(int i=0; i < cityMap.size(); i++)
+        {
+            City* c =  cityMap.values().at(i);
+            c->setId(cityMap.size());
+            cityMap.insert(city->name(), c);
+            cityBounds.insert(city->name(),city->bounds());
+        }
         emit newCityCreated(city);
     }
+
 }
 
 QString Configuration::lookupCityName(Bounds b)
@@ -1508,7 +1522,7 @@ void Configuration::createDefaultSettings()
 {
     //  create a default configuration
     City* newCity = new City();
-    newCity->id = 0;
+    //newCity->id = 0;
     newCity->setName("St Louis, MO");
     double latitude = 38.65858545118455;
     double longitude = -90.34764714500002;
@@ -1521,10 +1535,9 @@ void Configuration::createDefaultSettings()
     newCity->mapType = maptype;
     newCity->curConnectionId = 0;
     newCity->companyKey=0;
-    if(!cityList.contains(newCity))
+    if(!cityList().contains(newCity))
     {
-     cityList.append( newCity);
-     cityMap.insert(newCity->name(), newCity);
+        addCity(newCity);
     }
     //newCity->connectionNames.append(newCity->name());
     Connection* nc = new Connection();
@@ -1545,7 +1558,7 @@ void Configuration::createDefaultSettings()
     currConnection = nc;
 
     newCity = new City();
-    newCity->id = 1;
+    //newCity->id = 1;
     newCity->setName("Cincinnati, OH");
     latitude = 39.10457;
     longitude = -84.51382;
@@ -1556,10 +1569,9 @@ void Configuration::createDefaultSettings()
     newCity->mapType = maptype;
     newCity->curConnectionId =0 ;
     newCity->companyKey=0;
-    if(!cityList.contains(newCity))
+    if(!cityList().contains(newCity))
     {
-     cityList.append(newCity);
-     cityMap.insert(newCity->name(),newCity);
+        addCity(newCity);
     }
     nc = new Connection();
     nc->setId(0);
@@ -1578,7 +1590,7 @@ void Configuration::createDefaultSettings()
     currConnection = nc;
 
     newCity = new City();
-    newCity->id = 2;
+    //newCity->id = 2;
     newCity->setName("Louisville, KY");
     latitude = 38.25228;
     longitude = -85.76115;
@@ -1589,10 +1601,9 @@ void Configuration::createDefaultSettings()
     newCity->mapType = maptype;
     newCity->curConnectionId = 0 ;
     newCity->companyKey=0;
-    if(!cityList.contains(newCity))
+    if(!cityList().contains(newCity))
     {
-     cityList.append(newCity);
-     cityMap.insert(newCity->name(), newCity);
+        addCity(newCity);
     }
     nc = new Connection();
     nc->setId(0);
@@ -1610,7 +1621,7 @@ void Configuration::createDefaultSettings()
     currConnection = nc;
 
     newCity = new City();
-    newCity->id = 3;
+    //newCity->id = 3;
     newCity->setName("Berlin, Deutschland");
     latitude = 52.5315;
     longitude = 13.00165;
@@ -1620,10 +1631,9 @@ void Configuration::createDefaultSettings()
     newCity->mapType = maptype;
     newCity->curConnectionId = 0 ;
     newCity->companyKey=0;
-    if(!cityList.contains(newCity))
+    if(!cityList().contains(newCity))
     {
-     cityList.append(newCity);
-     cityMap.insert(newCity->name(), newCity);
+        addCity(newCity);
     }
     nc = new Connection();
     nc->setId(0);
@@ -1644,7 +1654,7 @@ void Configuration::createDefaultSettings()
     currConnection = nc;
 
     newCity = new City();
-    newCity->id = 4;
+    //newCity->id = 4;
     newCity->setName("Indianapolis, IN");
     latitude = 39.768495;
     longitude = -86.158042;
@@ -1654,10 +1664,9 @@ void Configuration::createDefaultSettings()
     newCity->mapType = maptype;
     newCity->curConnectionId = 0 ;
     newCity->companyKey=0;
-    if(!cityList.contains(newCity))
+    if(!cityList().contains(newCity))
     {
-     cityList.append(newCity);
-     cityMap.insert(newCity->name(), newCity);
+        addCity(newCity);
     }
     nc = new Connection();
     nc->setId(0);
@@ -1689,7 +1698,7 @@ void Configuration::createDefaultSettings()
      for(Overlay* ov : Overlay::overlayList)
      {
       overlayMap->insert(ov->cityName+"|"+ov->name, ov);
-      currCity = cityList.at(0);
+      currCity = cityList().at(0);
       City* city = cityMap.value(ov->cityName);
       if(city)
       {
@@ -1744,4 +1753,21 @@ QList<int> Configuration::stringToList(QString str)
     return rslt;
 }
 
+bool Configuration::removeCity(QString name)
+{
+    if(name == currCity->name())
+    {
+        qCritical() << tr("current city cannot be removed!").arg(name);
+        return false;
+    }
+    City* c = cityMap.value(name);
+    if(c == nullptr)
+    {
+        qCritical() << tr("city name '%1' not found!").arg(name);
+        return false;
+    }
+    cityBounds.remove(c->name());
+    cityMap.remove(name);
+    return true;
+}
 

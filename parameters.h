@@ -19,8 +19,9 @@ public:
     QList<QPair<QString, QString>> abbreviationsList(){return _abbreviationsList;}
     void setList(QList<QPair<QString, QString>> al){_abbreviationsList = al;}
     void setDateFormat(QString dateFormat){_dtFormat = dateFormat;}
-    QString dateFormat() {return _dtFormat;
-    }
+    QString dateFormat() {return _dtFormat;}
+    int key = -1;
+
 private:
     QList<QPair<QString, QString>> _abbreviationsList;
     QString _dtFormat;

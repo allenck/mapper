@@ -58,42 +58,41 @@ CREATE TABLE if not exists Intersections (
   lastUpdate timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE TABLE if not exists  AltRoute (
-  route INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+CREATE TABLE if not exists altRoute (
+  route integer NOT NULL primary key AUTOINCREMENT,
   routePrefix varchar(10) default '',
-  routeAlpha varchar(8) NOT NULL,
+  routeAlpha varchar(10) NOT NULL,
   baseRoute int(11) NOT NULL DEFAULT 0,
   lastUpdate timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  CONSTRAINT index unique ( routePrefix, routeAlpha)
-);
+  CONSTRAINT 'index' unique ( routePrefix, routeAlpha)
+  );
 
 
-CREATE TABLE Segments (
-  SegmentId integer NOT NULL primary key AUTOINCREMENT,
+CREATE TABLE if not exists Segments (
+  SegmentId integer  primary key AUTOINCREMENT NOT NULL,
   Description varchar(100) NOT NULL,
-  FormatOK int(1) NOT NULL DEFAULT FALSE
-  Tracks int(2) check(tracks in (1,2)) NOT NULL DEFAULT 1,
-  Street varchar(100) NOT NULL DEFAULT '',
-  StreetId int(11) DEFAULT NULL,
-  StreetSeq integer DEFAULT 0,
-  NewerName varchar(60) NOT NULL DEFAULT '',
-  Location varchar(30) NOT NULL DEFAULT '',
+  FormatOK int(1) NOT NULL DEFAULT FALSE,
+  Tracks int(11) check(tracks in (1,2) )NOT NULL DEFAULT 1,
+  Street varchar(60) not null default '',
+  StreetId integer DEFAULT NULL,    StreetSeq integer DEFAULT 0,
+  NewerName varchar(60) not null default '',
+  Location varchar(30) not null default '',
   Type int(11) NOT NULL DEFAULT 0,
   StartLat decimal(15,13) NOT NULL DEFAULT 0.0,
   StartLon decimal(15,13) NOT NULL DEFAULT 0.0,
   EndLat decimal(15,13) NOT NULL DEFAULT 0.0,
   EndLon decimal(15,13) NOT NULL DEFAULT 0.0,
   Length decimal(15,5) NOT NULL DEFAULT 0,
-  StartDate date NOT NULL DEFAULT '1800-01-01',
-  DoubleDate date ,
-  EndDate date NOT NULL DEFAULT '1800-01-01',
-  Direction varchar(6) ,
+  StartDate date NOT NULL DEFAULT '0000-00-00',
+  DoubleDate date NOT NULL DEFAULT '0000-00-00',
+  EndDate date NOT NULL DEFAULT '0000-00-00',
+  Direction varchar(6) NOT NULL DEFAULT ' ',
   OneWay char(1) NOT NULL DEFAULT 'N',
   Points int(11) NOT NULL default 0,
   PointArray text,
-  lastUpdate timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP)
-  FOREIGN KEY (StreetId, StreetSeq) REFERENCES StreetDef (StreetId,Seq) ON UPDATE CASCADE
-);
+  lastUpdate timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (StreetId,StreetSeq) REFERENCES StreetDef (StreetId, Seq) ON UPDATE CASCADE
+  );
 
 CREATE TABLE if not exists LineSegment (
   Key integer NOT NULL primary key AUTOINCREMENT,
@@ -110,7 +109,17 @@ CREATE TABLE if not exists LineSegment (
   CONSTRAINT LineSegment_ibfk_1 FOREIGN KEY (SegmentId) REFERENCES Segments (SegmentId)
 );
 
-CREATE TABLE Routes (
+CREATE TABLE if not exists RouteName ( 
+        RouteId integer NOT NULL primary key AUTOINCREMENT, 
+        Name varchar(140) NOT NULL, 
+        Description varchar(1000), 
+        StartDate date, 
+        EndDate date, 
+        canonicalName varchar(140), 
+        lastUpdate timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP, 
+        UNIQUE (name, startDate));
+
+CREATE TABLE if not exists Routes (
   Route int(11) NOT NULL,
   RouteId  int(11) NOT NULL DEFAULT -1,
   StartDate  date NOT NULL,
@@ -145,13 +154,14 @@ CREATE TABLE if not exists RouteComments (
   date date NOT NULL,
   commentKey int(11) NOT NULL,
   companyKey int(11) NOT NULL,
+  routeId integer NOT NULL DEFAULT -1,
   latitude decimal(15,5) NOT NULL DEFAULT '0.00000',
   longitude decimal(15,5) NOT NULL DEFAULT '0.00000',
   lastUpdate timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   constraint pk PRIMARY KEY (route,date)
 );
 
-CREATE TABLE Stations (
+CREATE TABLE if not exists Stations (
   stationKey integer NOT NULL primary key AUTOINCREMENT,
   routes varchar(250) NOT NULL DEFAULT '',
   name varchar(75) NOT NULL,
@@ -169,7 +179,7 @@ CREATE TABLE Stations (
   constraint stationKey UNIQUE (stationKey)
 );
 
-CREATE TABLE Terminals (
+CREATE TABLE if not exists Terminals (
   Route int(11) NOT NULL,
   Name varchar(125) NOT NULL,
   StartDate date NOT NULL,

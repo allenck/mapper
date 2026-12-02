@@ -105,6 +105,8 @@ class TractionTypeView;
 class DupSegmentView;
 class DialogUpdateStreets;
 class DialogEditComments;
+class NewCityDialog;
+
 namespace Ui {
 class MainWindow;
 }
@@ -156,6 +158,7 @@ public:
     QueryDialog* queryDlg = nullptr;
     DialogUpdateStreets* dialogUpdateStreets = nullptr;
     DialogEditComments* dialogEditComments = nullptr;
+    NewCityDialog* newCityDialog = nullptr;
 
     //QMenu cbRouteContextMenu;
     //QMenu menu;

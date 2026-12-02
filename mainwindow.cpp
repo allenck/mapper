@@ -84,6 +84,7 @@
 #include "segmentdescription.h"
 #include <QStyleFactory>
 #include "customstylesheet.h"
+#include "svgiconengine.h"
 
 QString MainWindow::pwd = "";
 QString MainWindow::pgmDir = "";
@@ -509,6 +510,20 @@ MainWindow::MainWindow(int argc, char * argv[], QWidget *parent) :  QMainWindow(
 #endif
   connect(m_bridge, &WebViewBridge::onMapIdChanged,this, [=](){
     qDebug() << "mapId: " << m_bridge->_mapId;
+  });
+
+  connect(newCityDialog, &NewCityDialog::newCityCreated,this, [=](City* newCity){
+      QStringList names = config->cityNames();
+      if(names.contains(newCity->name()))
+      {
+          City* city = config->getCity(newCity->name());
+          config->removeCity(city->name());
+          config->addCity(newCity);
+      }
+      else
+      {
+          config->addCity(newCity);
+      }
   });
 
   if(config->currCity->city_overlayMap->count()> 0)
@@ -1296,10 +1311,14 @@ void MainWindow::createActions()
      quitAct->setStatusTip(tr("Exit mapper"));
      connect(quitAct, SIGNAL(triggered()), this, SLOT(quit()));
 
+     // save the current map location and zoom level so it can be restored later.
+     Bounds curBounds = m_bridge->getBounds();
+     int currZoom = m_bridge->curZoom();
+
      newCityAct = new QAction(tr("Create New City"), this);
      newCityAct->setStatusTip(tr("Define a new city."));
      connect(newCityAct, &QAction::triggered, [=]{
-     NewCityDialog* newCityDialog = new NewCityDialog(this);
+     newCityDialog = new NewCityDialog(this);
      newCityDialog->show();
      connect(newCityDialog, &NewCityDialog::finished, [=](int result){
          if(result == QDialog::Rejected)
@@ -1611,8 +1630,8 @@ void MainWindow::createActions()
   {
     config->cityNames().removeOne(config->currCity->name());
     config->cityNames().append(dlg.parameters().city);
-    config->cityBounds.remove(config->currCity->name());
-    config->cityBounds.insert(dlg.parameters().city, config->currCity->bounds());
+    // config->cityBounds.remove(config->currCity->name());
+    // config->cityBounds.insert(dlg.parameters().city, config->currCity->bounds());
     config->currCity->setNameOverride(dlg.parameters().city);
   }
  });
@@ -2104,6 +2123,15 @@ void MainWindow::createMenus()
     CustomStyleSheet* css = new CustomStyleSheet();
     //act = css->createStyleAction("qt_material", "dark_blue");
     QMenu* customMenu = new QMenu("Custom style");
+    QFile file(":/styles/qt_material/material_icon.svg");
+    if(file.exists())
+    {
+        file.open(QIODevice::ReadOnly);
+        QByteArray svgData = file.readAll();
+        //QByteArray svgData = QFile(":/styles/qt_material/material_icon.svg").readAll();
+        QIcon icon = createIconFromSvg(svgData, QSize(32, 32));
+        customMenu->setIcon(icon);
+    }
     styleMenu->addMenu(customMenu);
     customMenu->addAction(css->createWidgetAction());
     styleMenu->addSeparator();
@@ -2275,9 +2303,9 @@ void MainWindow::createCityMenu()
   return;
  cityMenu->clear();
 
- for(int i=0; i < config->cityList.count(); i++)
+ for(int i=0; i < config->cityList().count(); i++)
  {
-  City* city = config->cityList.at(i);
+  City* city = config->cityList().at(i);
   QActionGroup *actionGroup = new QActionGroup(this);
   QMenu *connectMenu =new QMenu(city->name());
 
@@ -2290,7 +2318,7 @@ void MainWindow::createCityMenu()
    QPair<City*, Connection*>* pair = new QPair<City*, Connection*>(city, connection);
    act->setData(VPtr<QPair<City*, Connection*> >::asQVariant(pair));
    act->setCheckable(true);
-   if(city->id == config->currentCityId && connection->id() == config->currCity->curConnectionId)
+   if(city->id() == config->currentCityId && connection->id() == config->currCity->curConnectionId)
        act->setChecked(true);
    actionGroup->addAction(act);
    connectMenu->addAction(act);
@@ -2425,7 +2453,7 @@ void MainWindow::newCity(QAction* act )
 
     // load the new city and configuration
     config->currCity = city;
-    config->currentCityId = city->id;
+    config->currentCityId = city->id();
     config->currCity->curConnectionId =connection->id();
     config->currConnection = connection;
     config->currConnection->setOpen(false);
@@ -4004,6 +4032,8 @@ void MainWindow::btnNextClicked()
 
 void MainWindow::lookupStreetName(SegmentInfo sd)
 {
+    if(sd.description().isEmpty())
+        qWarning() << "description is blank!";
  updateSegmentInfoDisplay(sd);
 
 #if 0 //TODO
@@ -4607,8 +4637,8 @@ void MainWindow::addPoint(int pt, double lat, double lon)
          si.addPoint(m_points.at(0));
         }
     #endif
-        // if(m_nbrPoints > 1)
-        //     si.displaySegment(si.startDate().toString(_dtFormat), getColor(_rd.tractionType()), " ",false);
+        if(m_nbrPoints > 1)
+            si.displaySegment(si.startDate().toString(_dtFormat), getColor(_ri.tractionType()), " ",false);
 
         ui->lblSegment->setText(tr("Segment %1: (points: %2)").arg(m_segmentId).arg(si.pointList().count()));
 }
@@ -5853,7 +5883,7 @@ void MainWindow::sbRouteTriggered(int sliderAction)
 
 void MainWindow::newSqliteDbAct_triggered()
 {
- m_bridge->processScript("getCenter");
+ //m_bridge->processScript("getCenter");
  LatLng* latLng = new LatLng(m_latitude, m_longitude);
  CreateSqliteDatabaseDialog dlg(latLng, this);
  if(dlg.exec())

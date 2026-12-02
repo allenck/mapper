@@ -29,11 +29,11 @@ public:
     int segmentId() const {return _segmentId;}
     void setSegmentId(int segmentId){_segmentId = segmentId;}
     LatLng startLatLng() { return _pointList.at(0);}
-       void setStartLatLng(LatLng latLng) {_startLat = latLng.lat();
+    void setStartLatLng(LatLng latLng) {_startLat = latLng.lat();
                                            _startLon = latLng.lon();
-                                          }
-   LatLng endLatLng() {return _pointList.at(_points-1);}
-       void setEndLatLng(LatLng latLng) {_endLat = latLng.lat();
+                                       }
+    LatLng endLatLng() {return _pointList.at(_points-1);}
+    void setEndLatLng(LatLng latLng) {_endLat = latLng.lat();
                                          _endLon = latLng.lon();
                                         }
     //QString streetName() const { return _streetName;}

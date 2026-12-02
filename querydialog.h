@@ -32,9 +32,12 @@ public:
  void processSelect(QString table, QString commandLine);
  void show();
  void setConnection();
+ void setConnection(Connection* connection);
+ void addConnection(Connection* cn);
+
 public slots:
- void executeQuery(QString commandText);
-    
+void executeQuery(QString commandText);
+
 private:
  Ui::NewQueryDialog *ui;
  Configuration* config;

@@ -90,17 +90,19 @@ public:
  //void saveOldSettings();   // old
  void saveSettings2();
  void saveSettings() {saveSettings2();}
-
+ const QList<City*> cityList(){return cityMap.values();}
  void setOverlay(Overlay* ov);
  void addCity(City*);
+ City* getCity(QString cityName){return cityMap.value(cityName);}
+
  QString listToString(QList<int>);
  QList<int> stringToList(QString);
  bool buildOverlayLists();
+ bool removeCity(QString name);
 
- QList<City*> cityList;
- QMap<QString, City*> cityMap;
+ //QList<City*> cityList;
  QMap<QString, Overlay*>* overlayMap = new QMap<QString, Overlay*>();
- qint32 currentCityId;
+ qint32 currentCityId=-1;
  query q;
  streetView sv;
  routeView rv;
@@ -126,7 +128,6 @@ public:
  QStringList cityNames();
  QString lookupCityName(Bounds b);
  int settingsVersion = 0;
- QMap<QString, Bounds> cityBounds;
  bool loggingOn() {return bLoggingOn;}
  void setLoggingOn(bool b) {bLoggingOn = b;}
  bool foreignKeyCheck() {return bForeignKeyCheck;}
@@ -168,7 +169,10 @@ private:
  QString devEnv;
  ODBCUtil* odbcUtil = nullptr;
  SecureVault* vault = nullptr;
-signals:
+ QMap<QString, City*> cityMap;
+ QMap<QString, Bounds> cityBounds;
+
+ signals:
   void newCityCreated(City*);
 public slots:
 

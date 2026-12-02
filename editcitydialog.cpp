@@ -138,9 +138,9 @@ EditCityDialog::EditCityDialog(QWidget *parent) :
  connect(model, &OverlayTableModel::columnChanged,this, [=](int row,int column,Overlay* ovOld,Overlay* ov,QVariant value){
      onColumnChanged(row, column, ovOld,ov,value);
  });
- for(int i=0; i < config->cityList.count(); i++)
+ for(int i=0; i < config->cityList().count(); i++)
  {
-  City* city = config->cityList.at(i);
+  City* city = config->cityList().at(i);
   ui->cbCity->addItem(city->name());
   if(config->currCity->name() == city->name())
   {
@@ -214,21 +214,21 @@ void EditCityDialog::newCity(int i)
 
 void EditCityDialog::cbCitysSelectionChanged(int i)
 {
- if(bDirty)
- {
-  if(QMessageBox::question(this, tr("Save City?"), tr("One or more overlays have been added or modified. Do you wish to save %1").arg(city->name()), QMessageBox::Yes | QMessageBox::No)== QMessageBox::Yes)
-  {
-   //city->overlayMap = cityOverlays->values();
-   city->setDirty(true);
-  }
- }
- city = config->cityList.at(i);
- cityId = i;
- newCity(i);
- model->setCity(i);
- bDirty = false;
- ui->editLatitude->setText(QString::number(city->center.lat()));
- ui->editLongitude->setText(QString::number(city->center.lon()));
+    if(bDirty)
+    {
+        if(QMessageBox::question(this, tr("Save City?"), tr("One or more overlays have been added or modified. Do you wish to save %1").arg(city->name()), QMessageBox::Yes | QMessageBox::No)== QMessageBox::Yes)
+        {
+            //city->overlayMap = cityOverlays->values();
+            city->setDirty(true);
+        }
+    }
+    city = config->cityList().at(i);
+    cityId = i;
+    newCity(i);
+    model->setCity(i);
+    bDirty = false;
+    ui->editLatitude->setText(QString::number(city->center.lat()));
+    ui->editLongitude->setText(QString::number(city->center.lon()));
 }
 
 
@@ -398,7 +398,7 @@ void EditCityDialog::ok_clicked()
   Overlay::exportXml("./Resources/overlays.xml",config->overlayMap->values());
 
   // rebuild each city's overlay list
-  foreach (City* c, config->cityList) {
+  foreach (City* c, config->cityList()) {
       c->city_overlayMap->clear();
       foreach (Overlay* ov, config->overlayMap->values()) {
           if(ov->isSelected && c->name() == ov->cityName)
@@ -747,7 +747,7 @@ void EditCityDialog::on_pasteLatLng()
       QVariantList objArray;
       objArray << latitude << longitude;
       WebViewBridge::instance()->processScript("setCenter", objArray);
-      City* city = config->cityList.at(config->cityNames().indexOf(ui->cbCity->currentText()));
+      City* city = config->cityList().at(config->cityNames().indexOf(ui->cbCity->currentText()));
       if(city)
           city->setCenter(LatLng(latitude, longitude));
        WebViewBridge::instance()->processScript("addCityBoundsButton");
@@ -872,7 +872,7 @@ void EditCityDialog::onColumnChanged(int row,int column , Overlay* ovOld, Overla
                         ovNew->name = dlg->getResult();
                         QList<Layer*> layers = geoserver->getLayerByTitle(ovNew->name);
                         ovNew->_layerName = layers.at(0)->name;
-                        for(City* city : config->cityList)
+                        for(City* city : config->cityList())
                         {
                             if(city->bounds().contains(layers.at(0)->bounds))
                             {

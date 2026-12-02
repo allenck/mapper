@@ -18,7 +18,6 @@ public:
         DELETE,
         MODIFY
     };
-    QString _description;
     bool _formatOK = false;
     qint32 _segmentId = -1;
     qint32 _points =0;
@@ -52,7 +51,7 @@ public:
     SegmentInfo(const SegmentInfo& );
     SegmentInfo(const SegmentData&);
     void setPoints(QString sPoints);
-    void setPoints(QList<LatLng> list) {_pointList = list;}
+    void setPoints(QList<LatLng> list) {_pointList = list;_points=_pointList.count();}
     QString pointsString();
     void addPoint(LatLng pt, bool updateDb=true);
     void insertPoint(int ptNum, LatLng pt);
@@ -142,6 +141,8 @@ public:
     }
 private:
     QString _dtFormat;
+    bool _newSegment = true; // when true, checks for points ignored.
+    QString _description;
 
     friend class SegmentData;
     friend class SQL;

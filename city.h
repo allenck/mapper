@@ -3,7 +3,6 @@
 
 #include <QObject>
 #include "latlng.h"
-#include "exceptions.h"
 #include <QUuid>
 #include "bounds.h"
 
@@ -15,7 +14,6 @@ class City : public QObject
  Q_OBJECT
 public:
  explicit City(QObject *parent = nullptr);
-    qint32 id =0;
  QList<Connection*> connections;
  QT_DEPRECATED QStringList connectionNames;
  QMap<QUuid, Connection*> connectionByUuid; // connections by Uuid
@@ -58,13 +56,13 @@ public:
  void setBounds(Bounds bounds){_bounds = bounds;}
  void setCityBounds(WebViewBridge *m_bridge);
  void setName(QString name){
-  if(_name.isEmpty())
-     {
+  // if(_name.isEmpty())
+  //    {
          _name = name;
         _label = createLabel(name);
-  }
-  else
-   throw IllegalArgumentException("city name is protected");
+  // }
+  // else
+   // throw IllegalArgumentException("city name is protected");
  }
  QString getLabel() {return _label;}
 
@@ -79,21 +77,21 @@ public:
  void setConnectionUniqueId(QUuid connectionUniqueId){_connectionUniqueId = connectionUniqueId;}
  QUuid connectionUniqueId() {return _connectionUniqueId;}
  void addConnection(Connection*connection);
-
- private:
- Bounds _bounds;
- QUuid _connectionUniqueId;
- QString createLabel(QString name);
+ int id(){return _id;}
 
 signals:
- void connectionAdded(Connection* connection);
+ void connectionAdded(City* city, Connection* connection);
 
 public slots:
 
 private:
- bool bDirty;
- QString _name;
- QString _label; // name with spaces cange to _ and commas removed.
+    Bounds _bounds;
+    QUuid _connectionUniqueId;
+    QString createLabel(QString name);
+    int _id =-1;
+    bool bDirty;
+    QString _name;
+    QString _label; // name with spaces change to _ and commas removed.
 
 };
 

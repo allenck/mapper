@@ -71,7 +71,7 @@ EditConnectionsDlg::EditConnectionsDlg( QWidget *parent) :
    {
      if(config->currCity->connections.at(i)->cityName().isEmpty()) //get well code!
        config->currCity->connections.at(i)->setCityName(config->currCity->name());
-     City* selectedCity = config->cityMap.value(ui->cbCities->currentText());
+     City* selectedCity = config->getCity(ui->cbCities->currentText());
      Connection* connection = selectedCity->connections.at(i);
      setControls(connection->connectionType());
      ui->cbConnections->addItem(connection->description(),VPtr<Connection>::asQVariant(connection));
@@ -576,7 +576,7 @@ void EditConnectionsDlg::cbCitiesLeave()
  {
   QString name = ui->cbCities->currentText();
 
-  foreach(City* c, config->cityList)
+  foreach(City* c, config->cityList())
   {
    // name already present
    if(c->name() == name)
@@ -597,10 +597,10 @@ void EditConnectionsDlg::cbCitiesLeave()
   c->name() = name;
   c->curConnectionId = -1;
   c->curExportConnId = -1;
-  c->id = 0;
+  //c->setId(0);
   ui->cbCities->addItem(name);
-  config->cityList.append(c);
-  c->id = config->cityList.count()-1;
+  config->addCity(c);
+  //c->id() = config->cityList().count()-1;
   ui->cbConnections->clear();
   //ui->cbConnections->addItem(tr("Add new connection"));
   ui->txtSqliteFileName->setText("");
@@ -1436,7 +1436,7 @@ void EditConnectionsDlg::btnSaveClicked()
 
    QSqlDatabase db = QSqlDatabase::database(_testCN);
 
-   if(!config->cityList.contains(currCity))
+   if(!config->cityList().contains(currCity))
        config->addCity(currCity);
    if(connection->description() != ui->cbConnections->currentText())
    {
@@ -1488,9 +1488,9 @@ void EditConnectionsDlg::btnSaveClicked()
 
           SQL::instance()->executeScript(":/sql/Sqlite3/sqlite3_createTables.sql", db);
 
-          SQL::instance()->insertParameters(parms, db);
+          SQL::instance()->insertParameters(&parms, db);
 
-          SQL::instance()->addCompany("New Company", -1, "1870/01/01", "1950/12/31");
+          SQL::instance()->addCompany("New Company", -1, "1870/01/01", "2050-12-31");
 
           SQL::instance()->executeScript("/sql/Sqlite3/sqlite3_create_routeView.sql");
 
@@ -1529,7 +1529,7 @@ void EditConnectionsDlg::btnSaveClicked()
   if(ui->cbCities->currentText() == config->currCity->name()
      && connection->uniqueId() == config->currConnection->uniqueId())
     config->currConnection = connection;
-  config->currentCityId = config->currCity->id;
+  config->currentCityId = config->currCity->id();
   if(ui->cbConnections->currentIndex() < 1)
   {
     connection->setId(currCity->connections.count());
@@ -1557,7 +1557,7 @@ void EditConnectionsDlg::btnSaveClicked()
    }
   }
 
-  if(config->currCity->id == currCity->id)
+  if(config->currCity->id() == currCity->id())
    config->currCity->connections = currCity->connections;
 #ifdef QTKEYCHAIN_VERSION_6
   QString pwd = connection->pwd();
@@ -1589,44 +1589,39 @@ void EditConnectionsDlg::btnSaveClicked()
 
 void EditConnectionsDlg::btnDeleteClicked()
 {
- bool deleted = false;
- for(int j=0; j< config->cityList.count(); j++)
- {
-  City * currCity = config->cityList.at(j);
-  if(ui->cbCities->currentText() == currCity->name())
-  {
-      if(QMessageBox::warning(this, tr("Confirm delete"),
-                              tr("Are you sure that you want to delete city '%1'?")
-                              .arg(currCity->name()),
-                              QMessageBox::Yes |QMessageBox::No) == QMessageBox::No)
-        return;
-   for(int i =0; i< currCity->connections.count(); i++)
-   {
-    Connection* c = config->currCity->connections.at(i);
-    if(c->servertype() == "Sqlite")
+    bool deleted = false;
+    for(int j=0; j< config->cityList().count(); j++)
     {
-//#ifndef Q_OS_MACOS
-      QFile f("Resources/databases/"+c->sqlite_fileName());
-// #else
-//         QFile f(config->macOSPublic+"/databases/"+c->sqlite_fileName());
-// #endif
-      if(f.exists())
-          f.remove();
+        City * currCity = config->cityList().at(j);
+        if(ui->cbCities->currentText() == currCity->name())
+        {
+            if(QMessageBox::warning(this, tr("Confirm delete"),
+                                  tr("Are you sure that you want to delete city '%1'?")
+                                  .arg(currCity->name()),
+                                  QMessageBox::Yes |QMessageBox::No) == QMessageBox::No)
+            return;
+
+            for(int i =0; i< currCity->connections.count(); i++)
+            {
+            Connection* c = config->currCity->connections.at(i);
+            if(c->servertype() == "Sqlite")
+            {
+                QFile f("Resources/databases/"+c->sqlite_fileName());
+                if(f.exists())
+                    f.remove();
+            }
+            config->uuidConnectionMap.remove(c->uniqueId());
+        }
+        //   if(config->currCity->id == currCity->id)
+        //    config->currCity->connections = currCity->connections;
+          if(currCity)
+            config->removeCity(currCity->name());
+          deleted = true;
+          continue;
+        }
     }
-    config->uuidConnectionMap.remove(c->uniqueId());
-   }
-//   if(config->currCity->id == currCity->id)
-//    config->currCity->connections = currCity->connections;
-      if(currCity)
-      config->cityList.removeAt(j);
-      deleted = true;
-      continue;
-  }
-  if(deleted)
-   currCity->id--; // adjust id of remaining cities.
- }
- config->saveSettings();
- refreshCities();
+    config->saveSettings();
+    refreshCities();
 }
 
 void EditConnectionsDlg::cbConnectionsTextEditFinished()
@@ -2898,10 +2893,10 @@ void EditConnectionsDlg::refreshCities()
 {
     int index=0, i=0;
     ui->cbCities->clear();
-    foreach(City* c, config->cityList)
+    foreach(City* c, config->cityList())
     {
      ui->cbCities->addItem(c->name(), VPtr<City>::asQVariant(c));
-     if(c->id == config->currCity->id)
+        if(c->id() == config->currCity->id())
       index = i;
      i++;
     }

@@ -94,13 +94,39 @@ WebViewBridge* WebViewBridge::instance()
  return _instance;
 }
 
-LatLng WebViewBridge::curLatLng(){return _latLng;}
-
 void WebViewBridge::setLatLng(const LatLng &latLng){
     if(this->_latLng != latLng)
     {
         this->_latLng = latLng;
         emit onLatLngChanged();
+    }
+}
+
+// convert the Bounds as a QJsonValue
+Bounds WebViewBridge::getBounds()
+{
+    if (!_bounds.isObject()) {
+        qWarning() << "Bounds value is not a JSON object!";
+        return Bounds();
+    }
+    QJsonObject obj = _bounds.toObject();
+    QJsonObject neObj = obj["_northEast"].toObject();
+    QJsonObject swObj = obj["_southWest"].toObject();
+
+    LatLng ne = LatLng(neObj["lat"].toDouble(), neObj["lng"].toDouble());
+    LatLng sw = LatLng(swObj["lat"].toDouble(), swObj["lng"].toDouble());
+    Bounds bounds(sw,ne);
+    // bounds.setTopRight(LatLng(neObj["lat"].toDouble(), neObj["lng"].toDouble()));
+    // bounds.setBottomLeft(LatLng(swObj["lat"].toDouble(), swObj["lng"].toDouble()));
+    return bounds;
+}
+
+void WebViewBridge::setBounds(const QJsonValue &bounds )
+{
+    if(this->_bounds != bounds)
+    {
+        this->_bounds = bounds;
+        emit boundsChanged();
     }
 }
 

@@ -315,7 +315,7 @@ void AddGeoreferencedDialog::validateWMTS(QString err)
      // find city name
      LatLng center = ov->bounds().center();
      ui->edCity->setPlaceholderText(tr("enter city name"));
-     for(City* city : config->cityList)
+     for(City* city : config->cityList())
      {
       if(city->bounds().contains(center))
       {

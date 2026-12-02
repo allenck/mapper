@@ -823,12 +823,12 @@ void SegmentDlg::btnOK_Click()  // SLOT
    si.setDoubleDate(ui->dateStart->date());
   SegmentDescription* sdr = new SegmentDescription(ui->txtNewName->text());
   si.setFormatOK(sdr->isValidFormat(si.description()));
-  WebViewBridge::instance()->processScript("getCenter");
+  //WebViewBridge::instance()->processScript("getCenter");
   si.setStartLat(MainWindow::instance()->m_latitude);
   si.setEndLat(MainWindow::instance()->m_latitude);
   si.setStartLon(MainWindow::instance()->m_longitude);
   si.setEndLon(MainWindow::instance()->m_longitude);
-
+  Q_ASSERT(!si.description().isEmpty());
   _newSegmentId = sql->addSegment(si, &bAlreadyExists, false);
   if (_newSegmentId < 0)
   {
@@ -837,6 +837,9 @@ void SegmentDlg::btnOK_Click()  // SLOT
    return;
   }
   si = sql->getSegmentInfo(_newSegmentId);
+  if(si.description().isEmpty())
+      qWarning() << "segment description is blank!";
+  Q_ASSERT(!si.description().isEmpty());
   if(!ui->cbLocation->currentText().isEmpty())
   {
    QString saveLoc = ui->cbLocation->currentText();
@@ -901,6 +904,7 @@ void SegmentDlg::btnOK_Click()  // SLOT
 
    //SegmentData* sd = sql->getSegmentData(_routeNbr, routeSegment, ui->dateStart->text(), ui->dateEnd->text());
    //if (!sd || sd->route() < 0)
+   sd->setDescription(newName); //added ACK 11/30/2016
    sd->setRoute(_routeNbr);
    sd->setRouteName(ui->rnw->newRouteName());
    sd->setSegmentId(routeSegment);
@@ -910,6 +914,8 @@ void SegmentDlg::btnOK_Click()  // SLOT
    sd->setTractionType(ui->cbTractionType->currentData().toUInt());
    sd->setLocation(ui->txtNewLocation->text());
    sd->setRouteType((RouteType)ui->cbRouteType->currentIndex());
+   sd->setTracks(ui->sbTracks->value());
+   Q_ASSERT(!sd->description().isEmpty());
    if(!sql->doesRouteSegmentExist(*sd))
    {
     int companyKey= ui->cbCompany->itemData(ui->cbCompany->currentIndex()).toInt();
@@ -939,6 +945,7 @@ void SegmentDlg::btnOK_Click()  // SLOT
     sd->setDoubleDate(doubleDate);
     sd->setNewerName(ui->txtNewerName_2->text());
     sd->setLocation(ui->txtNewLocation->text());
+    Q_ASSERT(!sd->description().isEmpty());
     if(!sql->addSegmentToRoute(sd))
     {
      ui->lblErrorText->setText(tr( "Add Error"));
@@ -964,6 +971,7 @@ void SegmentDlg::btnOK_Click()  // SLOT
     sd->setReverseLeave(reverseLeave);
     sd->setOneWay(ui->chkNewOneWay->isChecked()?"Y":"N");
     sd->setNewerName(ui->txtNewerName_2->text());
+    Q_ASSERT(!sd->description().isEmpty());
 
     if (!sql->updateRoute( *sd,*sd,true))
         ui->lblErrorText->setText(tr( "Update Error"));

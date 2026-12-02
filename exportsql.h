@@ -4,10 +4,10 @@
 #include <QObject>
 #include "configuration.h"
 #include "qthread.h"
+#include "routeinfo.h"
 //#include "exportdlg.h"
 #include <QSqlQuery>
 #include <QFile>
-#include "data.h"
 
 class QSqldatabase;
 #define SQLERROR_E(query) \
@@ -47,18 +47,16 @@ public:
 
     //bool exportAltRoute();
     bool exportAll();
-    //bool exportComments();
-    //bool exportCompanies();
-    //bool exportIntersections();
-    //bool exportTractionTypes();
-    //bool exportParameters();
-    //bool exportLineSegments();
-    //bool exportSegments();
-    //bool exportRoutes();
-//    bool exportStations();
-//    bool exportTerminals();
-//    bool exportRouteComments();
-    //bool export_geodb_geometry();
+    enum TABLEDEFS
+    {
+        NOERROR,
+        COUNTUNEQUAL,
+        NAMES,
+        SEQ,
+        PK,
+        FK
+    };
+    TABLEDEFS verifyTable(QString table, QSqlDatabase srcDb, QSqlDatabase tgtDb);
 
     bool exportRoutes(RouteInfo rd);
     bool createSegmentsTable(QSqlDatabase db, QString dbType);
@@ -87,6 +85,8 @@ public:
     bool areTableDefsEqual(QString table, Connection* c1, Connection* c2, QSqlDatabase db1, QSqlDatabase db2);
     void closeLogFile();
     QString resultString(){return _resultString;}
+    bool requiredTablesPresent(QSqlDatabase db);
+    bool verifyTables(QSqlDatabase srcDb, QSqlDatabase tgtDb);
 
 signals:
     void progress(int value);

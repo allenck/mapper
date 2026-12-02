@@ -10,6 +10,9 @@ SegmentDescription::SegmentDescription(QObject *parent) :
 
 SegmentDescription::SegmentDescription(QString description, QObject *parent) : QObject(parent)
 {
+    if(description.isEmpty())
+        qWarning() << "description is blank!";
+
     common();
     work = description;
     tokens = tokenize(work);

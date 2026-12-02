@@ -176,6 +176,7 @@ qt_add_executable(mapper WIN32 MACOSX_BUNDLE
     routeinfo.h routeinfo.cpp
     customstylesheet.cpp
     customstylesheet.h
+    svgiconengine.h
 )
 # Force the executable to be built in the root build folder, matching qmake's directory depth
 set_target_properties(mapper PROPERTIES
@@ -222,6 +223,7 @@ target_link_libraries(mapper PRIVATE
     Qt::PrintSupport
     # Add this flag to tell the linker to bypass the two missing KWallet symbols:
     "-Wl,--unresolved-symbols=ignore-in-object-files"
+    Qt::Svg
 )
 
 

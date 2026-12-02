@@ -3256,3 +3256,84 @@ void ExportSql::logError(QSqlQuery* query, bool ignored, int line)
  *stream << displayQueryValues(query) << "\n\n";
  stream->flush();
 }
+
+ExportSql::TABLEDEFS ExportSql::verifyTable(QString table,QSqlDatabase srcDb, QSqlDatabase tgtDb)
+{
+    int defs = NOERROR;
+    QStringList srcTables = srcDb.tables();
+        QStringList columns1 = SQL::instance()->listColumns(table, "Sqlite", srcDb);
+        QStringList columns2 = SQL::instance()->listColumns(table, "Sqlite", tgtDb);
+        if(columns1.count() != columns2.count())
+        {
+            qDebug() << table << " column counts differ! " << "src: " << columns1.count() << " dst: " << columns2.count();
+            defs = COUNTUNEQUAL;
+            return (TABLEDEFS)defs;
+        }
+        for(int i= 0; i < columns1.count(); i++)
+        {
+            if(!columns2.contains(columns1.at(i),Qt::CaseInsensitive))
+            {
+                defs=NAMES;
+                return (TABLEDEFS)defs;
+            }
+        }
+        for(int i=0; i < columns1.count(); i++)
+        {
+            if(columns1.at(i).compare(columns2.at(i),Qt::CaseInsensitive)!=0)
+            {
+                qDebug() << table << " column names or sequence differ";
+                defs = SEQ;
+
+            }
+        }
+        QStringList pk1 = SQL::instance()->listPkColumns(table, "Sqlite", srcDb);
+        QStringList pk2 = SQL::instance()->listPkColumns(table, "Sqlite", tgtDb);
+        if(pk1.count() != pk2.count())
+        {
+            qDebug() << table << " primary key counts differ";
+            defs = PK;
+            return (TABLEDEFS)defs;
+        }
+
+        QList<FKInfo> info1 = SQL::instance()->getForeignKeyInfo(srcDb,config->currConnection, table);
+        QList<FKInfo> info2 = SQL::instance()->getForeignKeyInfo(tgtDb,tgtConn, table);
+        if(info1.count() != info2.count())
+        {
+            qDebug() << table << " foreign key counts differ";
+            defs = FK;
+        }
+    return (TABLEDEFS)defs;
+}
+
+bool ExportSql::requiredTablesPresent(QSqlDatabase db)
+{
+    QStringList required = {"Parameters","Comments","Companies", "TractionTypes","altRoute", "StreetDef",
+                            "Segments","RouteName","Routes","Terminals", "Stations","routeSeq"};
+    QStringList tables = db.tables();
+    for(int i= 0; i < tables.count(); i++)
+    {
+        if(!required.contains(tables.at(i),Qt::CaseInsensitive))
+        {
+            qCritical() << tr("database is missing '%1' table!").arg(tables.at(i));
+            return false;
+        }
+    }
+    return true;
+}
+
+bool ExportSql::verifyTables(QSqlDatabase srcDb, QSqlDatabase tgtDb)
+{
+    QStringList srcTables = srcDb.tables();
+    QStringList tgtTables = tgtDb.tables();
+
+    if(!requiredTablesPresent(tgtDb))
+    {
+        return false;
+    }
+    foreach(QString table , tgtTables)
+    {
+        if(! verifyTable(table, srcDb,tgtDb))
+            return false;
+    }
+    return true;
+}

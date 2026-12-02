@@ -105,9 +105,9 @@ bool SQL::dbOpen(QSqlDatabase db)
     return ok;
 }
 
-bool SQL::isTransactionActive()
+bool SQL::isTransactionActive(QSqlDatabase db)
 {
- QSqlDatabase db = QSqlDatabase::database(SQL::_connectionName);
+ //QSqlDatabase db = QSqlDatabase::database(SQL::_connectionName);
  QVariant v = db.driver()->handle();
  sqlite3 *handle = NULL;
  if (v.isValid() && strcmp(v.typeName(), "sqlite3*") == 0)
@@ -139,7 +139,7 @@ int SQL::sqlErrorMessage(QSqlQuery query, QMessageBox::StandardButtons buttons)
 /// Begin a transaction
 /// </summary>
 /// <param name="name"></param>
-void SQL::beginTransaction (QString name)
+void SQL::beginTransaction (QString name,QSqlDatabase db)
 {
  if(!currentTransaction.isEmpty())
  {
@@ -147,7 +147,7 @@ void SQL::beginTransaction (QString name)
   return;
  }
  QString commandText = "Begin Transaction " +name;
- QSqlDatabase db = QSqlDatabase::database(SQL::_connectionName);
+ //QSqlDatabase db = QSqlDatabase::database(SQL::_connectionName);
  QSqlQuery query = QSqlQuery(db);
  bool bQuery = query.exec(commandText);
  //bool bQuery = db.transaction();
@@ -167,7 +167,7 @@ void SQL::beginTransaction (QString name)
 /// Commits a series of sql commands
 /// </summary>
 /// <param name="name"></param>
-void SQL::commitTransaction (QString name)
+void SQL::commitTransaction (QString name,QSqlDatabase db)
 {
   if(name != currentTransaction)
   {
@@ -175,7 +175,7 @@ void SQL::commitTransaction (QString name)
       return;
   }
   QString commandText = "Commit Transaction " +name;
-  QSqlDatabase db = QSqlDatabase::database(SQL::_connectionName);
+  //QSqlDatabase db = QSqlDatabase::database(SQL::_connectionName);
 
   //QSqlQuery query = QSqlQuery(db);
   //bool bQuery = query.exec(commandText);
@@ -196,10 +196,10 @@ void SQL::commitTransaction (QString name)
 /// Aborts and rolls back a series of SQL commands
 /// </summary>
 /// <param name="name"></param>
-void SQL::rollbackTransaction (QString name)
+void SQL::rollbackTransaction (QString name,QSqlDatabase db)
 {
  QString commandText = "Rollback Transaction " +name;
- QSqlDatabase db = QSqlDatabase::database(SQL::_connectionName);
+ //QSqlDatabase db = QSqlDatabase::database(SQL::_connectionName);
 
  //QSqlQuery query = QSqlQuery(db);
  //bool bQuery = query.exec(commandText);
@@ -1371,14 +1371,14 @@ bool SQL::updateSegmentDates(SegmentInfo* si)
  }
  return true;
 }
-SegmentInfo SQL::getSegmentInfo(qint32 segmentId)
+SegmentInfo SQL::getSegmentInfo(qint32 segmentId, QSqlDatabase db)
 {
  SegmentInfo si;
  if(segmentId <= 0)
      return si;
  try
  {
-  QSqlDatabase db = QSqlDatabase::database(SQL::_connectionName);
+  //QSqlDatabase db = QSqlDatabase::database(SQL::_connectionName);
   if(!dbOpen(db))
       throw Exception(tr("database not open: %1").arg(__LINE__));
 
@@ -1429,6 +1429,7 @@ SegmentInfo SQL::getSegmentInfo(qint32 segmentId)
   si._points = si._pointList.count();
   if((si._startLat ==0 ||si._startLat ==0 || si._endLat == 0 || si._endLon ==0) && si._pointList.count() > 1 )
   {
+      si._newSegment = false;
    si._startLat = si._pointList.at(0).lat();
    si._startLon = si._pointList.at(0).lon();
    si._endLat = si._pointList.at(si._points-1).lat();
@@ -3085,6 +3086,9 @@ bool SQL::updateSegment(SegmentInfo* si, bool bNotify)
  QString commandText;
  QSqlDatabase db = QSqlDatabase::database(SQL::_connectionName);
 
+ if(si->description().isEmpty())
+     qWarning() << "segment description is blank!";
+
  QSqlQuery query = QSqlQuery(db);
  bool bQuery;
  si->_length = 0;
@@ -3176,33 +3180,20 @@ bool SQL::updateSegment(SegmentInfo* si, bool bNotify)
  return ret;
 }
 
-bool SQL::updateSegment(SegmentData* sd)
+bool SQL::updateSegment(SegmentData* sd,QSqlDatabase db)
 {
  bool ret = false;
  QString commandText;
- QSqlDatabase db = QSqlDatabase::database(SQL::_connectionName);
+ //QSqlDatabase db = QSqlDatabase::database(SQL::_connectionName);
 
  QSqlQuery query = QSqlQuery(db);
  bool bQuery;
  sd->_length = 0;
  int rows = 0;
- SegmentInfo siOld = getSegmentInfo(sd->segmentId());
- // SegmentInfo si = getSegmentInfo(sd->segmentId());
- // if(sd->startDate()< si.startDate())
- // {
- //     if(si.doubleDate() == si.startDate())
- //         si.setDoubleDate(sd->startDate());
- //     si.setStartDate(sd->startDate());
- // }
- // if(sd->segmentStartDate() < si.startDate())
- //     sd->setSegmentStartDate(si.startDate());
+ SegmentInfo siOld = getSegmentInfo(sd->segmentId(), db);
 
- // if(sd->endDate() > si.endDate())
- //     si.setEndDate(sd->endDate());
- // if(sd->endDate() > si.endDate())
- //  sd->setSegmentEndDate(sd->endDate());
- // if(sd->doubleDate() < si.doubleDate())
- //     si.setDoubleDate(sd->doubleDate());
+ if(sd->description().isEmpty())
+     qWarning() << "segment description is blank!";
  if(sd->tracks() == 2 && sd->doubleDate() > sd->segmentStartDate())
      qWarning() << tr("segment %1 doubleDate not = startDate").arg(sd->segmentId());
  for(int i=0; i < sd->pointList().count(); i++)
@@ -3220,14 +3211,17 @@ bool SQL::updateSegment(SegmentData* sd)
    sd->_length += b.Distance();
   }
  }
- if(sd->pointList().count() <1)
-  return false;
- Q_ASSERT(sd->_startLat != 0);
- Q_ASSERT(sd->_startLon != 0);
- if(sd->pointList().count() > 1)
+ if(!sd->_newSegment)
  {
-  Q_ASSERT(sd->_endLat != 0);
-  Q_ASSERT(sd->_endLon != 0);
+     if(sd->pointList().count() <1)
+      return false;
+     Q_ASSERT(sd->_startLat != 0);
+     Q_ASSERT(sd->_startLon != 0);
+     if(sd->pointList().count() > 1)
+     {
+      Q_ASSERT(sd->_endLat != 0);
+      Q_ASSERT(sd->_endLon != 0);
+     }
  }
  QString sStreetId;
  if(sd->streetId() > 0)
@@ -3263,7 +3257,7 @@ bool SQL::updateSegment(SegmentData* sd)
      return false;
  }
  rows = query.numRowsAffected();
- if (rows == 0)
+ if (!sd->_newSegment && rows == 0)
  {
   return ret;
  }
@@ -3330,6 +3324,8 @@ bool SQL::updateSegment(qint32 SegmentId)
 
   QString pointArray = query.value(5).toString();
   sd.setPoints(pointArray);
+  if(sd.pointList().count()>1)
+      sd._newSegment = false;
   sd._oneWay = query.value(5).toString();
   sd._tracks = query.value(6).toInt();
   sd.checkTracks();
@@ -3342,18 +3338,21 @@ bool SQL::updateSegment(qint32 SegmentId)
      sd._direction = b.strDirection() + "-" + b.strReverseDirection();
  else
      sd._direction = b.strDirection();
- if(points < 2)
+ if(!sd._newSegment)
  {
-  rollbackTransaction("UpdateSegment");
-  return false;
- }
+     if(points < 2)
+     {
+      rollbackTransaction("UpdateSegment");
+      return false;
+     }
 
- Q_ASSERT(sd.startLat() != 0);
- Q_ASSERT(sd.startLon() != 0);
- if(sd.pointList().count() >1)
- {
-  Q_ASSERT(sd.endLat() != 0);
-  Q_ASSERT(sd.endLon() != 0);
+     Q_ASSERT(sd.startLat() != 0);
+     Q_ASSERT(sd.startLon() != 0);
+     if(sd.pointList().count() >1)
+     {
+      Q_ASSERT(sd.endLat() != 0);
+      Q_ASSERT(sd.endLon() != 0);
+     }
  }
  commandText = "Update Segments set startLat= " + QString("%1").arg(sd.startLat(),0,'f',8) + ", startLon= " +
      QString("%1").arg(sd.startLon(),0,'f',8) + ", endLat= " + QString("%1").arg(sd.endLat(),0,'f',8)
@@ -3880,6 +3879,8 @@ bool SQL::updateRecord(SegmentInfo sd)
         if(!dbOpen(db))
             throw Exception(tr("database not open: %1").arg(__LINE__));
 
+        if(sd.description().isEmpty())
+            qWarning() << "segment description is blank!";
 
         Q_ASSERT(sd._startLat != 0);
         Q_ASSERT(sd._startLon != 0);
@@ -4163,12 +4164,12 @@ QList<CompanyData*> SQL::getCompaniesInDateRange(QDate startDate, QDate endDate)
 /// Get the data for a company
 /// </summary>
 /// <returns></returns>
-CompanyData* SQL::getCompany(qint32 companyKey)
+CompanyData* SQL::getCompany(qint32 companyKey, QSqlDatabase db)
 {
     CompanyData* cd = nullptr;
     try
     {
-        QSqlDatabase db = QSqlDatabase::database(SQL::_connectionName);
+        //QSqlDatabase db = QSqlDatabase::database(SQL::_connectionName);
         if(!dbOpen(db))
             throw Exception(tr("database not open: %1").arg(__LINE__));
 
@@ -4398,8 +4399,8 @@ qint32 SQL::addAltRoute(QString routeAlpha, QString routePrefix)
  return route;
 }
 
-bool SQL::addAltRoute(int routeNum, QString routeAlpha, QString routePrefix){
- QSqlDatabase db = QSqlDatabase::database(SQL::_connectionName);
+bool SQL::addAltRoute(int routeNum, QString routeAlpha, QString routePrefix, QSqlDatabase db){
+ //;
 
  bool isNumeric;
  int baseRoute =routeAlpha.toInt(&isNumeric);
@@ -4425,7 +4426,8 @@ bool SQL::addAltRoute(int routeNum, QString routeAlpha, QString routePrefix){
      qDebug() << errCommand;
      QSqlError error = query.lastError();
      SQLERROR(std::move(query));
-     throw SQLException(error.text() + " " + errCommand);
+     //throw SQLException(error.text() + " " + errCommand);
+     return false;
  }
  return true;
 }
@@ -4680,7 +4682,7 @@ bool SQL::deleteRouteSegment(qint32 route, int routeId, qint32 SegmentId,
 
 // NOTE: except for pointer ref to SegmentData this function is the same as insertRouteSegment()
 // except that SegmentInfo fields are updated in SegmentData
-bool SQL::addSegmentToRoute(SegmentData* sd, bool notify)
+bool SQL::addSegmentToRoute(SegmentData* sd, bool notify, QSqlDatabase db)
 {
     if(sd->startDate().isNull() || sd->endDate().isNull() || !sd->startDate().isValid()
             || !sd->endDate().isValid() || sd->endDate() < sd->startDate())
@@ -4689,7 +4691,7 @@ bool SQL::addSegmentToRoute(SegmentData* sd, bool notify)
     int rows = 0;
     if (sd->route() < 1)
     {
-        qDebug()<<"Invalid route number";
+        qDebug()<<"Invalid route number: " << sd->route();
         return ret;
     }
     if (sd->routeName() == "" || sd->routeName().length() > 140)
@@ -4710,23 +4712,22 @@ bool SQL::addSegmentToRoute(SegmentData* sd, bool notify)
         qDebug()<<"invalid company key: " + QString("%1").arg(sd->companyKey());
         return ret;
     }
-    CompanyData* cd = getCompany(sd->companyKey());
+    CompanyData* cd = getCompany(sd->companyKey(), db);
     if(sd->route() != 9998 && sd->route() != 9999)
-        updateCompany(sd->companyKey(), sd->route());
-
+        updateCompany(sd->companyKey(), sd->route(),db);
 
     try
     {
-        QSqlDatabase db = QSqlDatabase::database(SQL::_connectionName);
+        //QSqlDatabase db = QSqlDatabase::database(SQL::_connectionName);
         if(!dbOpen(db))
             throw Exception(tr("database not open: %1").arg(__LINE__));
 
 
-        if(!isTransactionActive())
-            beginTransaction("addSegmentToRoute");
+        if(!isTransactionActive( db))
+            beginTransaction("addSegmentToRoute",db);
         bool bAllreadyPresent = false;
         RouteInfo ri = RouteInfo(*sd);
-        int routeId = addRouteName(ri, &bAllreadyPresent);
+        int routeId = addRouteName(ri, &bAllreadyPresent, db);
         if(routeId < 0)
         {
             if(currentTransaction == "addSegmentToRoute")
@@ -4782,14 +4783,15 @@ bool SQL::addSegmentToRoute(SegmentData* sd, bool notify)
         rows = query.numRowsAffected();
 
         //updateSegmentDates(sd->segmentId());
-        if(!updateSegment(sd))
+        if(!updateSegment(sd,db))
         {
-            rollbackTransaction("addSegmentToRoute");
+            qDebug() << "updateSegment failed!";
+            rollbackTransaction("addSegmentToRoute", db);
             return false;
         }
 
         if(currentTransaction == "addSegmentToRoute")
-            commitTransaction("addSegmentToRoute");
+            commitTransaction("addSegmentToRoute", db);
         if(notify)
             emit routeChange(NotifyRouteChange(SQL::ADD, sd));
         ret = true;
@@ -5132,7 +5134,7 @@ QList<RouteInfo> SQL::getRouteInfo(qint32 route)
 /// <param name="endDate"></param>
 /// <param name="route"></param>
 /// <returns></returns>
-bool SQL::updateCompany(qint32 companyKey, qint32 route)
+bool SQL::updateCompany(qint32 companyKey, qint32 route,QSqlDatabase db)
 {
     if (route < 1)
         qDebug()<<"Invalid value " + QString("%1").arg(route) + " for route";
@@ -5141,7 +5143,7 @@ bool SQL::updateCompany(qint32 companyKey, qint32 route)
     CompanyData* cd ;
     try
     {
-        QSqlDatabase db = QSqlDatabase::database(SQL::_connectionName);
+        //QSqlDatabase db = QSqlDatabase::database(SQL::_connectionName);
         if(!dbOpen(db))
             throw Exception(tr("database not open: %1").arg(__LINE__));
 
@@ -5531,20 +5533,20 @@ bool SQL::getParameters(Parameters* parms, QString serverType, QSqlDatabase db)
 }
 #endif
 
-bool SQL::insertParameters(Parameters parms, QSqlDatabase db)
+bool SQL::insertParameters(Parameters* parms, QSqlDatabase db)
 {
     try
     {
         if(!db.isOpen())
             throw Exception(tr("database not open: %1").arg(__LINE__));
-        QSqlDatabase db = QSqlDatabase::database(SQL::_connectionName);
+        //QSqlDatabase db = QSqlDatabase::database(SQL::_connectionName);
 
 
         QString commandText = QString("insert into Parameters (lat, lon, title, city, minDate, maxDate, "
-                                      "alphaRoutes,abbreviationsList, dateFormat,lastupdate)"
+                                      "alphaRoutes,abbreviationsList, versionString, dateFormat,lastupdate)"
                               " values (%1, %2, '%3', '%4', '%5', '%6', '%7','%8','%9','%10',CURRENT_TIMESTAMP)")
-                .arg(parms.lat).arg(parms.lon).arg(parms.title,parms.city,parms.minDate.toString(_dtFormat),
-                    parms.maxDate.toString(_dtFormat), parms.bAlphaRoutes?"Y":"N",parms.createString(), "","yyyy-MM-dd");
+                .arg(parms->lat).arg(parms->lon).arg(parms->title,parms->city,parms->minDate.toString(_dtFormat),
+                    parms->maxDate.toString(_dtFormat), parms->bAlphaRoutes?"Y":"N",parms->createString(), MY_VERSION,"yyyy-MM-dd");
         QSqlQuery query = QSqlQuery(db);
         bool bQuery = query.exec(commandText);
         if(!bQuery)
@@ -5553,8 +5555,25 @@ bool SQL::insertParameters(Parameters parms, QSqlDatabase db)
             qDebug() << errCommand;
             QSqlError error = query.lastError();
             SQLERROR(std::move(query));
-            throw SQLException(error.text() + " " + errCommand);
+            //throw SQLException(error.text() + " " + errCommand);
+            return false;
         }
+        commandText = "SELECT LAST_INSERT_ROWID()";
+        bQuery = query.exec(commandText);
+        if(!bQuery)
+        {
+            QString errCommand = query.lastQuery() + " line:" + QString("%1").arg(__LINE__) +"\n";
+            qDebug() << errCommand;
+            QSqlError error = query.lastError();
+            SQLERROR(std::move(query));
+            //throw SQLException(error.text() + " " + errCommand);
+            return false;
+        }
+        while (query.next())
+        {
+          parms->key = query.value(0).toInt();
+        }
+
     }
     catch (Exception e)
     {
@@ -6326,13 +6345,13 @@ LatLng SQL::getPointInfo(qint32 pt, qint32 SegmentId)
      }
      return pi;
 }
-qint32 SQL::addCompany(QString name, qint32 route, QString startDate, QString endDate)
+qint32 SQL::addCompany(QString name, qint32 route, QString startDate, QString endDate, QSqlDatabase db)
 {
     int companyKey =-1;
     int rows = 0;
     try
     {
-        QSqlDatabase db = QSqlDatabase::database(SQL::_connectionName);
+        //QSqlDatabase db = QSqlDatabase::database(SQL::_connectionName);
         if(!dbOpen(db))
             throw Exception(tr("database not open: %1").arg(__LINE__));
 
@@ -6531,7 +6550,7 @@ qint32 SQL::addSegment(QString Description, QString OneWay, int tracks, RouteTyp
 /// </summary>
 /// <param name="Description"></param>
 /// <returns></returns>
-qint32 SQL::addSegment(SegmentInfo si, bool *bAlreadyExists, bool forceInsert)
+qint32 SQL::addSegment(SegmentInfo si, bool *bAlreadyExists, bool forceInsert, QSqlDatabase db)
 {
  int rows = 0;
  int segmentId = -1;
@@ -6541,17 +6560,20 @@ qint32 SQL::addSegment(SegmentInfo si, bool *bAlreadyExists, bool forceInsert)
   street = si._description.mid(0,si._description.indexOf(","));
  if(!si.doubleDate().isValid())
      qDebug() << tr("warning! segment %1 invalid doubledate").arg(si.segmentId());
+ if(si.description().isEmpty())
+     qWarning() << "segment description is blank!";
+
  try
  {
-     QSqlDatabase db = QSqlDatabase::database(SQL::_connectionName);
+     //QSqlDatabase db = QSqlDatabase::database(SQL::_connectionName);
      if(!dbOpen(db))
         throw Exception(tr("database not open: %1").arg(__LINE__));
 
  beginTransaction("addSegment");
 
  QString commandText = "Select SegmentId from Segments where Description = '" + si._description
-   + "' and tracks = " + QString("%1").arg(si._tracks)
-   + " and type = "  + QString("%1").arg(si._routeType);
+                        + "' and tracks = " + QString("%1").arg(si._tracks)
+                         + " and type = "  + QString("%1").arg(si._routeType);
 //   + " and OneWay= '" + sd._oneWay + "'";
  QSqlQuery query = QSqlQuery(db);
  bool bQuery = query.exec(commandText);
@@ -6576,20 +6598,22 @@ qint32 SQL::addSegment(SegmentInfo si, bool *bAlreadyExists, bool forceInsert)
 
  // Add a new SegmentId
  QString pointArray = "";
- for(int i = 0; i < si._pointList.count(); i ++)
+ for(int i = 0; i < si._pointList.size(); i ++)
  {
   if(i > 0)
    pointArray.append(",");
   LatLng pt = si._pointList.at(i);
   pointArray.append(pt.str());
  }
- if(pointArray.count() < 2)
+ if(pointArray.size() < 2)
  {
   qDebug() << "Warning segment '" << si._description << "' has less than two points!!";
  }
  commandText = "Insert into Segments (street, Location, Description, NewerName, type, pointArray, points, tracks, "
                "startLat, startlon, endLat, endLon, length, Direction, startDate, endDate, DoubleDate) "
-               "values ('" +street+"','" + si.location()+"','"+ si._description + "', '"
+               "values ('" +street+"','"
+               + si.location()+"','"
+               + si._description + "', '"
                + si._newerStreetName + "',"
                + QString("%1").arg((qint32)si._routeType) + ",'"
                + pointArray+ "', "
@@ -10688,11 +10712,11 @@ void SQL::checkTables(QSqlDatabase db)
   }
 
 
-  if(!doesColumnExist("RouteComments", "routeId",db))
-  {
-      addColumn("RouteComments", "routeId", "int NOT NULL DEFAULT -1");
-      executeScript(":/sql/recreateRouteComments.sql");
-  }
+  // if(!doesColumnExist("RouteComments", "routeId",db))
+  // {
+  //     addColumn("RouteComments", "routeId", "int NOT NULL DEFAULT -1");
+  //     executeScript(":/sql/recreateRouteComments.sql");
+  // }
 
   if(!doesColumnExist("Companies", "RoutePrefix",db))
   {
@@ -12558,6 +12582,8 @@ QList<SegmentData*>  SQL::segmentDataListFromView(QString where)
   sd->_streetId = query.value(41).toInt();
   sd->_routeId = query.value(42).toInt();
   sd->_streetSeq = query.value("StreetSeq").toInt(); // skip two rowids
+  if(sd->_pointList.count()>1)
+      sd->_newSegment = false;
   if(!sd->segmentStartDate().isValid() || !sd->segmentEndDate().isValid())
   {
       SegmentInfo si = SegmentInfo(*sd);
@@ -13182,13 +13208,13 @@ bool SQL::populateRouteId()
     return true;
 }
 
-qint32 SQL::addRouteName(RouteInfo ri,bool *bAlreadyExists)
+qint32 SQL::addRouteName(RouteInfo ri,bool *bAlreadyExists, QSqlDatabase db)
 {
     int rows = 0;
     int routeId = -1;
     QDate startDate;
     *(bAlreadyExists) = false;
-    QSqlDatabase db = QSqlDatabase::database(SQL::_connectionName);
+    //QSqlDatabase db = QSqlDatabase::database(SQL::_connectionName);
 
     if(!dbOpen(db))
         throw Exception(tr("database not open: %1").arg(__LINE__));
@@ -13196,7 +13222,7 @@ qint32 SQL::addRouteName(RouteInfo ri,bool *bAlreadyExists)
     canonicalName = canonicalName.replace(" ", "");
     canonicalName = canonicalName.replace("-", "");
 
-    QString commandText = "Select RouteId, startDate from RouteName where canonicalName = '" + canonicalName +"' "
+    QString commandText = "Select RouteId, startDate from RouteName  where canonicalName = '" + canonicalName +"' "
                                         "and startDate = '" + ri.startDate().toString(_dtFormat) +"'";
     QSqlQuery query = QSqlQuery(db);
     bool bQuery = query.exec(commandText);
@@ -13212,6 +13238,7 @@ qint32 SQL::addRouteName(RouteInfo ri,bool *bAlreadyExists)
     {
      routeId = query.value(0).toInt();
      startDate = query.value(1).toDate();
+
     }
 
     if (routeId > 0 /*&& !forceInsert*/)
@@ -13220,7 +13247,7 @@ qint32 SQL::addRouteName(RouteInfo ri,bool *bAlreadyExists)
      return routeId;
     }
 
-    commandText = "insert into RouteName (Name, description, startDate, canonicalName) values ("
+    commandText = "insert into RouteName (Name, description, canonicalName, startDate) values ("
             "'" + ri._routeName.trimmed() + "',"
             "'" + ri.description()  + "',"
             "'" + canonicalName + "',"
@@ -13231,7 +13258,8 @@ qint32 SQL::addRouteName(RouteInfo ri,bool *bAlreadyExists)
         qDebug() << errCommand;
         QSqlError error = query.lastError();
         SQLERROR(std::move(query));
-        throw SQLException(error.text() + " " + errCommand);
+        //throw SQLException(error.text() + " " + errCommand);
+        return -1;
     }
      rows = query.numRowsAffected();
 

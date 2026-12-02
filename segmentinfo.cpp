@@ -54,7 +54,6 @@ SegmentInfo::SegmentInfo(const SegmentData& o)
 {
     _description = o._description;
     _segmentId = o._segmentId;
-    //lineSegments = o.lineSegments;
     _points = o._points;
     _length = o._length;
     _dateBegin = o._segmentDateStart;
@@ -108,6 +107,8 @@ QString SegmentInfo::toString() const
 void SegmentInfo::addPoint(LatLng pt, bool updateDb)
 {
     _pointList.append(pt);
+    if(_pointList.count()>1)
+        _newSegment = false;
     //SQL sql;
 #ifndef SEGMENTSELECTIONPLUGIN
     if(updateDb)
@@ -168,6 +169,8 @@ void SegmentInfo::setPoints(QString sPoints)
             _bounds.updateBounds(latLng);
         }
     }
+    if(_pointList.count() > 1)
+        _newSegment = false;
     for(int i = 1; i < _pointList.count(); i++)
     {
         Bearing b = Bearing(_pointList.at(i-1), _pointList.at(i));

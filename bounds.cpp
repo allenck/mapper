@@ -1,15 +1,15 @@
 #include "bounds.h"
 #include <qpaintdevice.h>
 
-Bounds::Bounds(QObject *parent)
-    : QObject(parent)
+Bounds::Bounds()
+    : QRectF()
 {
     _swPt = LatLng(90,180);
     _nePt = LatLng(-90,-180);
     bBoundsValid = false;
 }
 
-Bounds::Bounds(LatLng sw, LatLng ne) :  QObject()
+Bounds::Bounds(LatLng sw, LatLng ne) : QRectF()
 {
     _swPt = sw;
     _swLat = sw.lat();
@@ -25,7 +25,7 @@ Bounds::Bounds(LatLng sw, LatLng ne) :  QObject()
         bBoundsValid = false;
 }
 
-Bounds::Bounds(QString bnds): QObject()
+Bounds::Bounds(QString bnds): QRectF()
 {
     _swPt = LatLng(90,180);
     _nePt = LatLng(-90,-180);
@@ -54,7 +54,7 @@ Bounds::Bounds(QString bnds): QObject()
     }
 }
 Bounds::~Bounds(){}
-Bounds::Bounds(const Bounds &other) : QObject()
+Bounds::Bounds(const Bounds &other) : QRectF()
 {
     _swPt = other._swPt;
     _nePt = other._nePt;

@@ -16,7 +16,11 @@
 #include <QInputMethod>
 #include "findreplacewidget.h"
 
-/*static*/ QueryDialog* QueryDialog::instance(){return _instance;}
+/*static*/ QueryDialog* QueryDialog::instance(){
+    if(_instance == nullptr)
+        _instance = new QueryDialog(Configuration::instance());
+    return _instance;
+}
 /*static*/ QueryDialog* QueryDialog::_instance = nullptr;
 
 QueryDialog::QueryDialog(Configuration* cfg, QWidget *parent) :
@@ -84,8 +88,9 @@ QueryDialog::QueryDialog(Configuration* cfg, QWidget *parent) :
   //         }
   //     });
   // });
-  connect(config->currCity, &City::connectionAdded,this,[=]{
-      fill_cbConnections();
+  connect(config->currCity, &City::connectionAdded,this,[=](City* c, Connection* cn){
+      //fill_cbConnections();
+      ui->cbConnections->addItem(cn->description(), VPtr<Connection>::asQVariant(cn));
   });
   makeSelectedIncludeAct = new QAction(tr("Make include file of selection"), this);
   connect(makeSelectedIncludeAct, &QAction::triggered, [=]{
@@ -166,7 +171,7 @@ void QueryDialog::fill_cbConnections()
     if(ui->chkShowOnly->isChecked())
         return;
     // add other cities as well
-    for(City* city : config->cityList)
+    for(City* city : config->cityList())
     {
         if(city->name() == config->currCity->name())
             continue; // aleady got these!
@@ -1306,7 +1311,7 @@ void QueryDialog::slot_queryView_row_DoubleClicked(QModelIndex index)
       if(!db.isOpen())
       {
           QString tgtCity = tgt->cityName();
-          City* city = config->cityMap.value(tgtCity);
+          City* city = config->getCity(tgtCity);
           QString newConnectionName = QString("query-%1").arg(tgtConn->description());
           if(tgtConn->servertype() == "MimerSql")
           {
@@ -1557,5 +1562,10 @@ void QueryDialog::show()
 void QueryDialog::setConnection()
 {
     tgtConn = config->currCity->connections.at(config->currCity->curConnectionId);
+    tgtConn->_sqlite_user_function_loaded = false; // force reload of user defined functions
+}
+void QueryDialog::setConnection(Connection* connection)
+{
+    tgtConn =connection;
     tgtConn->_sqlite_user_function_loaded = false; // force reload of user defined functions
 }
