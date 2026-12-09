@@ -1,4 +1,5 @@
 #include "routeinfo.h"
+#include "data.h"
 #include "myapplication.h"
 #ifndef ROUTENAMEWIDGETPLUGIN
 #include "segmentdata.h"
@@ -127,3 +128,12 @@ QString RouteInfo::seqToString()
     return text;
 }
 
+void RouteInfo::addStation(StationInfo* stiIn)
+{
+    for(StationInfo* sti : _stations)
+    {
+        if(sti->stationKey ==stiIn->stationKey)
+            return;
+    }
+    _stations.append(stiIn);
+}

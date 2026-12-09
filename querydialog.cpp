@@ -1,6 +1,6 @@
 #include "querydialog.h"
 #include "querymodel.h"
-#include "ui_newquerydialog.h"
+#include "ui_querydialog.h"
 #include <QMessageBox>
 #include <QFileDialog>
 #include <QSortFilterProxyModel>
@@ -24,11 +24,12 @@
 /*static*/ QueryDialog* QueryDialog::_instance = nullptr;
 
 QueryDialog::QueryDialog(Configuration* cfg, QWidget *parent) :
-    QMainWindow(parent),
-    ui(new Ui::NewQueryDialog)
+    QDialog(parent),
+    ui(new Ui::QueryDialog)
 {
   _instance = this;
   ui->setupUi(this);
+  setModal(false);
   frw = new FindReplaceWidget(ui->editQuery, this);
   ui->query_splitter->insertWidget(1,frw);
   config = cfg;

@@ -5,6 +5,7 @@
 #include <qobject.h>
 #include "routetype.h"
 
+class StationInfo;
 class SegmentData;
 //class RouteData;
 class RouteInfo
@@ -50,6 +51,7 @@ public:
     RouteType routeType() {return _routeType;}
     QList<QPair<int, QString>> setSeqList(QString);
     QString seqToString();
+    void addStation(StationInfo* stiIn);
 
 private:
     qint32	_route=-1;
@@ -72,6 +74,7 @@ private:
     QList<QPair<int, QString>> _seqList;
     QString _canonicalName;
     QString _dtFormat;
+    QList<StationInfo*> _stations;
 
     friend class SQL;
 };

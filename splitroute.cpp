@@ -668,7 +668,7 @@ void SplitRoute::btnOK_Click()
      sd1a.setCompanyKey(ui->cbCompany1->currentData().toInt());
      //sd1.setTractionType(ui->cbTractionType->currentData().toInt());
      RouteInfo ri = RouteInfo(sd1a);
-     if(!sql->updateRouteName(ri))
+     if(!sql->updateRouteName(&ri))
      {
          ui->lblHelp->setText (tr("updateRouteName failed"));
          QApplication::beep();

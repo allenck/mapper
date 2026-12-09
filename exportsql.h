@@ -32,7 +32,7 @@ class ExportSql : public QObject
 {
     Q_OBJECT
 public:
-    ExportSql(bool bDropTables, QObject *parent = 0);
+    ExportSql(QObject *parent = 0);
     ~ExportSql();
     void setOverride(QDateTime strOvr);
     void setNoDelete(bool bFlag);
@@ -44,6 +44,8 @@ public:
     bool dropSequence(QString table, QSqlDatabase db);
     bool viewExists(const QString &viewName, QSqlDatabase db);
     Connection* targetConnection(){return tgtConn;}
+    static ExportSql* instance();
+    void setDropTables(bool bDropTables){this->bDropTables = bDropTables;}
 
     //bool exportAltRoute();
     bool exportAll();
@@ -130,6 +132,7 @@ private:
     QTextStream* stream = nullptr;
     QString _dtFormat;
     QString _resultString;
+    static ExportSql* _instance;
 };
 
 class SleeperThread : public QThread

@@ -107,7 +107,7 @@ public:
     //void setStartDate(QDate dt) {_dateBegin = dt;}
     // bool needsUpdate() {return _bNeedsUpdate;}
     // void setNeedsUpdate(bool b){_bNeedsUpdate = b;}
-    QT_DEPRECATED void displaySegment(QString date, QString color, QString trackUsage, bool bClearFirst);
+    QT_DEPRECATED void displaySegment(QDate date, QString color, QString trackUsage, bool bClearFirst);
     void displaySegment( QString color,  bool bClearFirst);
     //void checkTracks();
     int normalEnter() {return _normalEnter;}

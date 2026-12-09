@@ -1966,7 +1966,7 @@ bool EditConnectionsDlg::testConnection(bool bCreate)
     if(!currDb.isEmpty() && !tableList.contains("Parameters", Qt::CaseInsensitive))
     {
         //createSqliteTables(db);
-        ExportSql* expSql = new ExportSql(false);
+        ExportSql* expSql = ExportSql::instance();
         if(ui->cbDbType->currentText() == "Sqlite")
             expSql->createParametersTable(db, ui->cbDbType->currentText());
         else

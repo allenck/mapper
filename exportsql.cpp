@@ -7,13 +7,20 @@
 #include <QFile>
 #include <QTextStream>
 
-ExportSql::ExportSql( bool bDropTable, QObject *parent) :
+ExportSql* ExportSql::_instance=nullptr;
+ExportSql* ExportSql::instance()
+{
+    if(_instance == nullptr)
+        _instance = new ExportSql();
+    return _instance;
+}
+ExportSql::ExportSql(QObject *parent) :
     QObject(parent)
 {
+    _instance = this;
  config = Configuration::instance();
  bOverride = false;
  m_parent = parent;
- this->bDropTables = bDropTable;
  srcConn = config->currConnection;
  tgtConn = NULL;
  _dtFormat = ((MyApplication*)QApplication::instance())->dateFormat();
@@ -940,6 +947,7 @@ bool ExportSql::createRouteNameTable(QSqlDatabase db, QString dbType)
         Description varchar(1000), \
         StartDate date, \
         EndDate date, \
+        Stations TEXT, \
         canonicalName varchar(140), \
         lastUpdate timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP, \
         UNIQUE (name, startDate));";
@@ -3294,7 +3302,8 @@ ExportSql::TABLEDEFS ExportSql::verifyTable(QString table,QSqlDatabase srcDb, QS
             defs = PK;
             return (TABLEDEFS)defs;
         }
-
+        Connection* tgtConn = new Connection();
+        tgtConn->setServerType("Sqlite");
         QList<FKInfo> info1 = SQL::instance()->getForeignKeyInfo(srcDb,config->currConnection, table);
         QList<FKInfo> info2 = SQL::instance()->getForeignKeyInfo(tgtDb,tgtConn, table);
         if(info1.count() != info2.count())
@@ -3310,11 +3319,11 @@ bool ExportSql::requiredTablesPresent(QSqlDatabase db)
     QStringList required = {"Parameters","Comments","Companies", "TractionTypes","altRoute", "StreetDef",
                             "Segments","RouteName","Routes","Terminals", "Stations","routeSeq"};
     QStringList tables = db.tables();
-    for(int i= 0; i < tables.count(); i++)
+    for(int i= 0; i < required.count(); i++)
     {
-        if(!required.contains(tables.at(i),Qt::CaseInsensitive))
+        if(!tables.contains(required.at(i),Qt::CaseInsensitive))
         {
-            qCritical() << tr("database is missing '%1' table!").arg(tables.at(i));
+            qCritical() << tr("database is missing required '%1' table!").arg(tables.at(i));
             return false;
         }
     }
@@ -3328,12 +3337,19 @@ bool ExportSql::verifyTables(QSqlDatabase srcDb, QSqlDatabase tgtDb)
 
     if(!requiredTablesPresent(tgtDb))
     {
+        qWarning() << "required tables missing!";
         return false;
     }
     foreach(QString table , tgtTables)
     {
-        if(! verifyTable(table, srcDb,tgtDb))
+        ExportSql::TABLEDEFS err = verifyTable(table, srcDb,tgtDb);
+        if( err == ExportSql::NOERROR || err == ExportSql::SEQ)
+            continue;
+        else
+        {
+            qWarning() << tr("the '%1' table has issues %2").arg(table).arg(err);
             return false;
+        }
     }
     return true;
 }

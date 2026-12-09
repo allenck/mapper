@@ -229,12 +229,12 @@ QString SegmentInfo::direction()
 
 #ifndef SEGMENTSELECTIONPLUGIN
 
-void SegmentInfo::displaySegment(QString date, QString color, QString trackUsage, bool bClearFirst)
+void SegmentInfo::displaySegment(QDate date, QString color, QString trackUsage, bool bClearFirst)
 {
     QVariantList points, objArray;
-    QList<RouteInfo> myArray ;
+    QList<RouteInfo*> myArray ;
     QString routeNames = "no route";
-    if(date != "")
+    if(date.isValid())
     {
         myArray = SQL::instance()->getRoutes(_segmentId, date);
         if (myArray.count()== 0)
@@ -244,8 +244,8 @@ void SegmentInfo::displaySegment(QString date, QString color, QString trackUsage
             //foreach (routeData rd in myArray)
             for(i=0; i<myArray.count(); i++)
             {
-                RouteInfo ri = myArray.at(i);
-                routeNames += ri.routeName();
+                RouteInfo* ri = myArray.at(i);
+                routeNames += ri->routeName();
                 //i++;
                 if (i+1 < myArray.count())
                     routeNames += ",";

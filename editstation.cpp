@@ -326,7 +326,7 @@ void EditStation::btnOK_Click()
    StationView::instance()->changeStation("chg", _sti);
 
   //sql->updateStation(_stationKey, _infoKey,_stationName, _segmentId, ui->dateStart->dateTime().toString(_dtFormat),ui->dateEnd->dateTime().toString(_dtFormat),markerType);
-  sql->updateStation(_sti);
+  sql->updateStation(&_sti);
   QVariantList objArray;
   objArray << _stationKey << _sti.markerType;
   WebViewBridge::instance()->processScript("updateStationMarker", objArray);
@@ -335,8 +335,9 @@ void EditStation::btnOK_Click()
  {
  //qint32 stationKey = sql->addStation(_stationName, _latLng, _segmentId, ui->dateStart->dateTime().toString(_dtFormat),ui->dateEnd->dateTime().toString(_dtFormat), 0, si.routeType, markerType);
   //qint32 stationKey = sql->addStation(_stationName, _latLng, _segmentId, ui->dateStart->dateTime().toString(_dtFormat),ui->dateEnd->dateTime().toString(_dtFormat),-1, -1,sd.routeType(),markerType, 0);
-  qint32 stationKey= sql->addStation(_sti);
-  if (stationKey >= 0)
+  // bool stationKey= sql->addStation(_sti);
+ bool rslt = sql->addStation(&_sti);
+  if (_sti.stationKey >= 0)
   {
    StationView* _stationView = StationView::instance();
    if(_stationView != NULL)
@@ -372,7 +373,7 @@ void EditStation::btnOK_Click()
    }
    if(bNeedsUpdate)
    {
-    sql->updateStation(sti);
+    sql->updateStation(&sti);
    }
   }
  }
@@ -439,7 +440,7 @@ void EditStation::txtStationName_Leave()
    ui->txtLongitude->setText(QString::number(sti.longitude,'g',8));
    ui->txtRoutes->setText(_sti.routes.join(","));
    ui->cbIcons->setCurrentIndex(ui->cbIcons->findData(sti.markerType));
-   sql->updateStation(sti);
+   sql->updateStation(&sti);
    _stationKey = sti.stationKey;
    //ui->cbIcons->
    setStationId(sti.stationKey);
@@ -516,14 +517,14 @@ void EditStation::txtLatLng_Leave()
   _sti.stationName = ui->txtStationName->text();
   if(_sti.stationKey < 0)
   {
-   if(sql->addStation(_sti)< 0)
+   if(sql->addStation(&_sti)< 0)
    {
     ui->lblErrorText->setText(tr( "error adding station"));
     return;
    }
    else
    {
-    if(!sql->updateStation(_sti))
+    if(!sql->updateStation(&_sti))
     {
      ui->lblErrorText->setText(tr( "error updating station"));
      return;

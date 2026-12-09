@@ -27,6 +27,7 @@ class SegmentSelectionWidget : public QWidget
   void setCurrentSegment(int segmentId);
   void initialize(QMap<int, SegmentInfo> cbSegmentInfoMap);
   QStringList locations() {return _locations;}
+  static QStringList *streets();
   void setCurrentStreet(QString st);
   void segmentChanged(const SegmentInfo si, SegmentInfo::CHANGETYPE t);
   void segmentNameChange(const SegmentInfo oldName, const SegmentInfo newName);
@@ -66,6 +67,9 @@ class SegmentSelectionWidget : public QWidget
   QMap<QString, int> mapDescriptions;
   bool b_cbSegments_TextChanged = false;
   QStringList _locations;
+  static QStringList* _streets;
+  SQL* sql=nullptr;
+
 };
 
 #endif // SEGMENTSELECTIONWIDGET_H

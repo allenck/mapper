@@ -117,7 +117,8 @@ bool ExportDlg::btnGo_clicked()
     ui->btnGo->setEnabled(false);
     ui->cbConnections->setEnabled(false);
 
-     exprt = new ExportSql(ui->chkDrop->isChecked(), this);
+    exprt =  ExportSql::instance();
+    exprt->setDropTables(true);
      if(ui->chkOverride->isChecked())
      {
       exprt->setOverride(ui->exportDate->dateTime());

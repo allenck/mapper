@@ -112,7 +112,7 @@ void ModifyRouteDialog::btnOK_Click()
         if(ui->rnw->newRouteName() != ri.routeName())
         {
             ri.setRouteName(ui->rnw->newRouteName());
-            if(!sql->updateRouteName(ri))
+            if(!sql->updateRouteName(&ri))
                 return;
             // this->setResult(QDialog::Accepted);
             // setCursor(Qt::ArrowCursor);
@@ -155,7 +155,7 @@ void ModifyRouteDialog::btnOK_Click()
         }
     }
     ri.setDescription(ui->routeDescription->toHtml());
-    if(!sql->updateRouteName(ri))
+    if(!sql->updateRouteName(&ri))
     {
         ui->lblHelp->setText(tr("updateRouteName failed"));
         sql->rollbackTransaction("RenameRoute");

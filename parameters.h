@@ -21,6 +21,7 @@ public:
     void setDateFormat(QString dateFormat){_dtFormat = dateFormat;}
     QString dateFormat() {return _dtFormat;}
     int key = -1;
+    QStringList abbrevList();
 
 private:
     QList<QPair<QString, QString>> _abbreviationsList;

@@ -204,9 +204,9 @@ void RouteNameWidget::txtRouteNbr_Leave()
         }
         //ui->cbRouteName->setCurrentIndex(1);
 
-            if((ar = ui->txtRouteNbr->text().trimmed()) == _rd->alphaRoute())
+            if((ar = ui->txtRouteNbr->text().trimmed()) == rd->alphaRoute())
         {
-            ui->cbRouteName->setCurrentText(_rd->routeName());
+            ui->cbRouteName->setCurrentText(rd->routeName());
         }
     }
     else

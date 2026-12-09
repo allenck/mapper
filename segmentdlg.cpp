@@ -6,6 +6,7 @@
 #include "companyview.h"
 #include "clipboard.h"
 #include "segmentdescription.h"
+#include <qcompleter.h>
 
 SegmentDlg::SegmentDlg(QWidget *parent) :
     QDialog(parent),
@@ -13,10 +14,10 @@ SegmentDlg::SegmentDlg(QWidget *parent) :
 {
  ui->setupUi(this);
     _dtFormat = ((MyApplication*)QApplication::instance())->dateFormat();
+    sql = SQL::instance();
+    config = Configuration::instance();
 
- myParent = parent;
- config = Configuration::instance();
- sql = SQL::instance();
+    myParent = parent;
  _segmentId = -1;
  _routeNbr = 0;
  _alphaRoute = "";
@@ -50,6 +51,7 @@ SegmentDlg::SegmentDlg(QWidget *parent) :
  });
  Clipboard::instance()->setContextMenu(ui->txtNewerName_1);
 
+ ui->txtNewName->configure();
 
  connect(ui->txtNewName, SIGNAL(textChanged(QString)), this, SLOT(txtNewName_TextChanged(QString)));
  connect(ui->txtNewName, SIGNAL(editingFinished()),this,SLOT(txtNewName_Leave()));
@@ -127,8 +129,8 @@ SegmentDlg::SegmentDlg(QWidget *parent) :
   bOriginalChanged = false;
   bNewChanged = false;
  }
- Parameters parms;
- sql->getParameters(&parms, config->currConnection->servertype(),QSqlDatabase::database(config->currConnection->connectionName()));
+ // Parameters parms;
+ // sql->getParameters(&parms, config->currConnection->servertype(),QSqlDatabase::database(config->currConnection->connectionName()));
 // ui->dateStart->setMinimumDate( parms.minDate);
 // ui->dateStart->setMaximumDate( parms.maxDate);
 // ui->dateEnd->setMinimumDate( parms.minDate);
@@ -174,6 +176,16 @@ void SegmentDlg::configure(RouteInfo* rd, int segmentId, int point)
  setRouteData(rd);
  setSegmentId(segmentId);
  setPt(point);
+ // Parameters parms;
+ // QStringList abbrevList;
+ // if(sql->getParameters(&parms, config->currConnection->servertype()))
+ // {
+ //     abbrevList = parms.abbrevList();
+ // }
+ // ui->txtNewName->setCompleter(new QCompleter(*SegmentSelectionWidget::streets()+abbrevList));
+ // ui->txtOriginalName->setCompleter(new QCompleter(*SegmentSelectionWidget::streets()+abbrevList));
+ ui->txtNewName->configure();
+
  if(segmentId >0)
  {
   if(sql->doesRouteSegmentExist(rd->route(), rd->routeName(),segmentId, rd->startDate(),
@@ -753,6 +765,11 @@ void SegmentDlg::btnOK_Click()  // SLOT
  {
   ui->lblErrorText->setText(tr( "New name must not be blank"));
   return;
+ }
+ if(ui->txtNewName->text().endsWith(", "))
+ {
+     ui->lblErrorText->setText(tr( "New name invalid format"));
+     return;
  }
  if (sql->doesSegmentExist(ui->txtOriginalName->text(), ui->chkOriginalOneWay->isChecked()?"Y":"N", ui->cbLocation->currentText()))
  {

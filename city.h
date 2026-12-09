@@ -39,6 +39,8 @@ public:
  bool bDisplayRoutesForSelectedCompanies = false;
  bool bShowOverlay = false;
  bool bDisplayMapInBrowser = false;
+ bool bZeroLeadingRouteNumbers = true;
+ QString stationType="old";
  int  mapSource =0;
  qint32 companyKey=-1;
  //QString selectedCompanies; // comma separated list of companies selected to show in routes
@@ -78,7 +80,7 @@ public:
  QUuid connectionUniqueId() {return _connectionUniqueId;}
  void addConnection(Connection*connection);
  int id(){return _id;}
-
+ bool zeroLeadingRouteNumbers(){return bZeroLeadingRouteNumbers;}
 signals:
  void connectionAdded(City* city, Connection* connection);
 
@@ -92,7 +94,6 @@ private:
     bool bDirty;
     QString _name;
     QString _label; // name with spaces change to _ and commas removed.
-
 };
 
 #endif // CITY_H

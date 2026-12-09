@@ -261,7 +261,7 @@ void SegmentView::addToRoute()
  {
   //SegmentInfo sd = sql->getSegmentInfo(segmentId);
   //parent->displaySegment(segmentId, sd->description(), /*sd->oneWay(),*/ /*sd->oneWay() == "N" ? "#00FF00" :*/ "#045fb4", " ", true);
-     sd->displaySegment(sd->startDate().toString(_dtFormat), "#045fb4",sd->trackUsage(), true);
+     sd->displaySegment(sd->startDate(), "#045fb4",sd->trackUsage(), true);
  }
  parent->routeDlg->setSegmentData(sd); // do before setting route!
  int ix = parent->ui->cbRoute->currentIndex();

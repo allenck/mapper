@@ -544,7 +544,7 @@ bool RouteViewTableModel::setData(const QModelIndex &index, const QVariant &valu
 
    // display the modified segment
    QString c = MainWindow::instance()->getColor(sd->tractionType());
-   sd->displaySegment(MainWindow::instance()->ui->dateEdit->date().toString(_dtFormat),c,sd->trackUsage(), true);
+   sd->displaySegment(MainWindow::instance()->ui->dateEdit->date(),c,sd->trackUsage(), true);
 
    //listOfSegments.replace(row, sd);
    SQL::instance()->updateRoute(oldSd,*sd);

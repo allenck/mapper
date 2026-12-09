@@ -23,3 +23,13 @@ QString Parameters::createString()
     }
     return str;
 }
+
+QStringList Parameters::abbrevList()
+{
+    QStringList list;
+    for(QPair<QString,QString> pair : _abbreviationsList)
+    {
+        list.append(pair.second);
+    }
+    return list;
+}

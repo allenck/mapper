@@ -9,6 +9,7 @@ set(SQLITE3_SOURCE "${CLEAN_QT_DIR}/../Src/qtbase/src/3rdparty/sqlite/sqlite3.c"
 set(SQLITE3_INCLUDE "${CLEAN_QT_DIR}/../Src/qtbase/src/3rdparty/sqlite")
 
 set(CMAKE_AUTOUIC ON)
+set(CMAKE_AUTORCC ON)
 
 # 4. Declare the target and inject the sanitized paths
 qt_add_executable(mapper WIN32 MACOSX_BUNDLE
@@ -146,7 +147,7 @@ qt_add_executable(mapper WIN32 MACOSX_BUNDLE
     modifyroutedialog.ui
     modifyroutetractiontypedlg.ui
     newcitydialog.ui
-    newquerydialog.ui
+    #newquerydialog.ui
     querydialog.ui
     removecitydialog.ui
     replacesegmentdialog.ui
@@ -165,7 +166,7 @@ qt_add_executable(mapper WIN32 MACOSX_BUNDLE
     websocketclientwrapper.cpp websocketclientwrapper.h
     websockettransport.cpp websockettransport.h
     webviewbridge.cpp webviewbridge.h
-    Resources/mapper.qrc
+    #Resources/mapper.qrc
     segmentinfo.h segmentinfo.cpp
     segmentdata.h segmentdata.cpp
     bounds.h bounds.cpp
@@ -177,6 +178,10 @@ qt_add_executable(mapper WIN32 MACOSX_BUNDLE
     customstylesheet.cpp
     customstylesheet.h
     svgiconengine.h
+    streetlineedit.h streetlineedit.cpp
+    Resources/sql/Sqlite3/sqlite3_recreateStationTable.sql
+    stationwizard.h stationwizard.cpp stationwizard.ui
+
 )
 # Force the executable to be built in the root build folder, matching qmake's directory depth
 set_target_properties(mapper PROPERTIES
@@ -335,7 +340,7 @@ set(mapper_resource_files
     "Resources/sql/Sqlite3/sqlite3_recreate_parameters.sql"
     "Resources/sql/Sqlite3/sqlite3_recreate_routeName.sql"
     "Resources/sql/Sqlite3/sqlite3_recreate_routes.sql"
-    #Resources/sql/MimerSql/mimersql_adduser.sql"
+    "Resources/sql/Sqlite3/sqlite3_recreateStationTable.sql"
     "Resources/sql/MimerSql/mimersql_create_database.sql"
     "Resources/sql/MimerSql/mimersql_create_routeView.sql"
     "Resources/icons/subway.png"

@@ -1,10 +1,5 @@
 <RCC>
     <qresource prefix="/">
-        <file>yellowblank.png</file>
-        <file>trash.png</file>
-        <file>white.png</file>
-        <file>subway.png</file>
-        <file>tram-icon.ico</file>
         <file>sql/MsSql/CreateMsSqlFunction.sql</file>
         <file>sql/MySql/CreateMySqlFunction.sql</file>
         <file>sql/MySql/mySql_createDatabase.sql</file>

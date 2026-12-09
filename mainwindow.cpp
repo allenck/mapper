@@ -6,6 +6,7 @@
 #include "qforeach.h"
 #include "removecitydialog.h"
 #include <QWebEngineHistory>
+#include "stationwizard.h"
 #include "streetstablemodel.h"
 #include "websocketclientwrapper.h"
 #include <QWebSocketServer>
@@ -192,6 +193,9 @@ MainWindow::MainWindow(int argc, char * argv[], QWidget *parent) :  QMainWindow(
  //QSqlDatabase db = QSqlDatabase::database(config->currConnection->connectionName());
  qDebug() << "database cn: " << db.connectionName() << " driver: " << db.driverName();
  ui->segmentSelectionWidget->initialize( sql->getSegmentInfoList());
+ ui->txtSegment->configure();
+ ui->txtStreet->configure();
+
  cwd = QDir::currentPath();
  qDebug() << "starting with CWD = '" << cwd;
 
@@ -648,7 +652,7 @@ void MainWindow::onCbSegmentsCustomContextMenu(const QPoint &pos)
 
 QMenu* MainWindow::addSegmentMenu(SegmentData *sd)
 {
- QMenu* actMenu = new QMenu(tr("Add segment to route"));
+ QMenu* actMenu = new QMenu(tr("Add segment to current route"));
  //menu->addMenu(actMenu);
  QActionGroup* ag = new QActionGroup(this);
  //ui->segmentSelectionWidget->cbSegments()->addAction(addSegmentToNewRouteAct);
@@ -657,8 +661,8 @@ QMenu* MainWindow::addSegmentMenu(SegmentData *sd)
   QAction* act = new QAction(tr("OneWay"),this);
   act->setCheckable(true);
   act->setData(-1);
-  ag->addAction(act);
   actMenu->addAction(act);
+  ag->addAction(act);
 
   act = new QAction(tr("TwoWay"),this);
   act->setCheckable(true);
@@ -748,7 +752,8 @@ void MainWindow::createBridge()
 
     connect(m_bridge, SIGNAL(movePointSignalX(qint32,qint32,LatLng,QList<LatLng>)), this, SLOT(movePointX(qint32,qint32,LatLng,QList<LatLng>)));
     connect(m_bridge, SIGNAL(addPointSignal(int,double,double)), this, SLOT(addPoint(int,double,double)));
-    connect(m_bridge, SIGNAL(insertPointSignal(int,qint32,double,double)), this, SLOT(insertPoint(int,qint32,double,double)));
+    //connect(m_bridge, SIGNAL(insertPointSignal(int,qint32,double,double)), this, SLOT(insertPoint(int,qint32,double,double)));
+    connect(m_bridge, SIGNAL(insertPointSignalX(int,qint32,QList<LatLng>)), this, SLOT(insertPointX(int,qint32,QList<LatLng>)));
     //connect(m_bridge, SIGNAL(segmentSelectedX(qint32,qint32,QList<LatLng>)), this, SLOT(segmentSelectedX(qint32,qint32,QList<LatLng>)));
     connect(m_bridge, SIGNAL(segmentSelected(qint32,qint32)), this, SLOT(segmentSelected(qint32,qint32)));
 
@@ -1502,7 +1507,7 @@ void MainWindow::createActions()
 //     displaySegment(sd->segmentId(), sd->description(),
 //                       getColor(sd->tractionType()),
 //                       sd->trackUsage(), true);
-     sd->displaySegment(sd->startDate().toString(_dtFormat),getColor(sd->tractionType()),sd->trackUsage(),true);
+     sd->displaySegment(sd->startDate(),getColor(sd->tractionType()),sd->trackUsage(),true);
      //selectSegment(sd->segmentId());
  });
 
@@ -1711,6 +1716,8 @@ void MainWindow::createActions()
  selAllCompaniesAct = new QAction(tr("All Companies"), this);
  selAllCompaniesAct->setStatusTip(tr("Show routes for all companies"));
 
+ //clearAllCompaniesAct = new QAction(tr("Clear all companies"), this);
+
  combineRoutesAct = new QAction(tr("Combine two routes"), this);
  combineRoutesAct->setStatusTip(tr("Combine two routes into one"));
  connect(combineRoutesAct, SIGNAL(triggered()), this, SLOT(combineRoutes()));
@@ -1891,6 +1898,13 @@ void MainWindow::createActions()
           sql->commitTransaction("");
       else
           sql->rollbackTransaction("");
+  });
+  stationWizardAct = new QAction(tr("Station wizard"),this);
+  stationWizardAct->setStatusTip(tr("Wizard to add stations"));
+  connect(stationWizardAct, &QAction::triggered,this,[=]{
+     if(stationWizard==nullptr)
+         stationWizard = new StationWizard(this);
+     stationWizard->show();
   });
 }
 
@@ -2180,6 +2194,7 @@ void MainWindow::createMenus()
     toolsMenu->addAction(updateStreetsAct);
     toolsMenu->addAction(editCommentsAct);
     toolsMenu->addMenu(styleMenu);
+    toolsMenu->addAction(stationWizardAct);
 #ifdef _DEBUG
     toolsMenu->addSeparator();
     toolsMenu->addSection("Debug");
@@ -2366,7 +2381,7 @@ void MainWindow::cbCompany_customContextMenu( const QPoint& )
 {
     cbCompanyMenu = new QMenu();
     cbCompanyMenu->addAction(selAllCompaniesAct);
-    cbCompanyMenu->addAction(clearAllCompaniesAct);
+    //cbCompanyMenu->addAction(clearAllCompaniesAct);
     cbCompanyMenu->exec(QCursor::pos());
 }
 
@@ -3256,7 +3271,7 @@ bool MainWindow::isStationOnSegment(StationInfo* sti, QList<SegmentData*> segmen
     if(sti->latitude == latlng.lat() && sti->longitude == latlng.lon())
     {
      sti->segmentId =sd1->segmentId();
-     if(!SQL::instance()->updateStation(*sti))
+     if(!SQL::instance()->updateStation(sti))
      {
       qDebug() << "error updating station ";
      }
@@ -3545,17 +3560,17 @@ QList<StationInfo> MainWindow::getStations(QList<SegmentData*> rsList)
             if(sti.routeType != sd->routeType())
             {
                 sti.routeType = sd->routeType();
-                sql->updateStation(sti);
+                sql->updateStation(&sti);
             }
             if(sti.routes.at(0).isEmpty()||sti.routes.at(0) == " ")
             {
                 sti.routes.removeAt(0);
-                sql->updateStation(sti);
+                sql->updateStation(&sti);
             }
             if(!sti.routes.contains(m_alphaRoute))
             {
                 sti.routes.append(m_alphaRoute);
-                sql->updateStation(sti);
+                sql->updateStation(&sti);
             }
             if(sti.endDate < _ri.startDate() || sti.startDate> _ri.endDate())
                 continue;
@@ -4315,7 +4330,7 @@ void MainWindow::btnSplit_Clicked()    // SLOT
 void MainWindow::displaySegment(qint32 segmentId, QString segmentName, QString color, QString trackUsage,bool bClearFirst)
 {
     SegmentInfo si = sql->getSegmentInfo(segmentId);
-    si.displaySegment(ui->dateEdit->text(),color, trackUsage, bClearFirst);
+    si.displaySegment(ui->dateEdit->date(),color, trackUsage, bClearFirst);
     m_currPoint = 0;
     //bFirstSegmentDisplayed = true;
     ui->lblPoint->setText(QString::number(m_currPoint));
@@ -4361,16 +4376,20 @@ void MainWindow::cbSegmentsSelectedValueChanged(SegmentInfo si)
     //webBrowser1.Document.InvokeScript("addModeOn");
     if(si.startLat() == 0)
     {
-     QVariantList objArray;
-     objArray << m_segmentId;
-     m_bridge->processScript("addModeOn", objArray);
-     m_bAddMode = true;
+        QVariantList objArray;
+        objArray << 1<< m_segmentId;
+        m_bridge->processScript("addModeOn", objArray);
+        //m_bridge->setAddPointMode(1);
+        m_bAddMode = true;
      //return;
     }
     if(ui->chkAddPt->isChecked())
     {
-     m_bridge->processScript("addModeOn", QString::number(m_segmentId));
-     m_bAddMode = true;
+     //m_bridge->processScript("addModeOn", QString::number(m_segmentId));
+        QVariantList objArray;
+        objArray << 1<< m_segmentId;
+        m_bridge->processScript("addModeOn", objArray);
+        m_bAddMode = true;
     }
     addPointModeAct->setChecked(ui->chkAddPt->isChecked());
     if(!ui->chkNoPan->isChecked())
@@ -4614,6 +4633,10 @@ QString MainWindow::ProcessScript(QString func, QString params)
 #if 1
 void MainWindow::addPoint(int pt, double lat, double lon)
 {
+    if(m_bridge->currAddMode() != 1)
+        return;
+    if(!m_bAddMode)
+        qWarning() << "addPoint called when not in addPoint mode!";
     //SQL sql;
         //getArray(); // get points from display.
         SegmentInfo si = sql->getSegmentInfo(m_segmentId);
@@ -4638,7 +4661,7 @@ void MainWindow::addPoint(int pt, double lat, double lon)
         }
     #endif
         if(m_nbrPoints > 1)
-            si.displaySegment(si.startDate().toString(_dtFormat), getColor(_ri.tractionType()), " ",false);
+            si.displaySegment(si.startDate(), getColor(_ri.tractionType()), " ",false);
 
         ui->lblSegment->setText(tr("Segment %1: (points: %2)").arg(m_segmentId).arg(si.pointList().count()));
 }
@@ -4733,7 +4756,7 @@ void MainWindow::movePoint(qint32 segmentId, qint32 i, double newLat, double new
    {
     sti.latitude = newLat;
     sti.longitude = newLon;
-       sql->updateStation(sti);
+       sql->updateStation(&sti);
    }
   }
 }
@@ -4773,7 +4796,7 @@ void MainWindow::movePointX(qint32 segmentId, qint32 i, LatLng newPt, QList<LatL
         {
             sti.latitude = pointlist.at(i).lat();
             sti.longitude = pointlist.at(i).lon();
-            sql->updateStation(sti);
+            sql->updateStation(&sti);
         }
     }
 }
@@ -4880,23 +4903,35 @@ void MainWindow::insertPoint(int segmentId, qint32 i, double newLat, double newL
 /// <param name="newLon">New longitude</param>
 void MainWindow::insertPointX(int segmentId, qint32 i, QList<LatLng> points)
 {
+    // note: i is the point after which a new point has been added.
     segmentSelected(i,segmentId);
     SegmentInfo si = sql->getSegmentInfo((int)segmentId);
     //si.insertPoint(i, LatLng(newLat, newLon));
+    qDebug() << tr("segment %1 add point %2 old points %3 new points %4").arg(segmentId).arg(i).arg(si._pointList.count()).arg(points.count());
     si.setPoints(points);
     m_points = points;
+    m_nbrPoints = points.count();
 #if 0
     //SQL sql;
     sql->insertPoint(i, SegmentId, newLat, newLon);
     m_currPoint++;
+#else
+    sql->updateSegment(&si);
 #endif
     m_currPoint = i+1;
     m_segmentId = segmentId;
-    //segmentData sd = sql->getSegmentData(m_currPoint, m_SegmentId);
-    si = sql->getSegmentInfo(m_segmentId);
     lookupStreetName(si);
     ui->lblSegment->setText(tr("Segment %1: (points: %2)").arg(m_segmentId).arg(si.pointList().count()));
     ui->btnSplit->setEnabled(true);
+    segmentSelected(i,segmentId);
+    // QVariantList objArray;
+    // QString marker = "-1";
+    // m_bridge->processScript("addMarker",QString("%1").arg(m_currPoint)+","
+    //                         +QString("%1").arg(((LatLng)m_points.at(m_currPoint)).lat(),0,'f',8)+","
+    //                         +QString("%1").arg(((LatLng)m_points.at(m_currPoint)).lon(),0,'f',8 )+","
+    //                         +marker+","
+    //                         +QString("'%1'").arg(m_currPoint)+","
+    //                         + QString("%1").arg(m_segmentId));
 }
 
 
@@ -5390,7 +5425,7 @@ void MainWindow::segmentChanged(qint32 changedSegment, qint32 newSegment)
      // displaySegment(newSegment, si.description(), /*sd.oneWay(),*/
      //                m_segmentColor, " ", true);
      if(!segments.isEmpty())
-         si.displaySegment(segments.at(0).startDate().toString(_dtFormat),m_segmentColor,segments.at(0).trackUsage(),true);
+         si.displaySegment(segments.at(0).startDate(),m_segmentColor,segments.at(0).trackUsage(),true);
     }
 }
 
@@ -5523,7 +5558,12 @@ void MainWindow::addModeToggled(bool isChecked)
     if(!isChecked)
         m_bridge->processScript("addModeOff");
     else
-        m_bridge->processScript("addModeOn", QString::number(m_segmentId));
+    {
+        QVariantList objArray;
+        objArray << 1<< m_segmentId;
+        m_bridge->processScript("addModeOn", objArray);
+        m_bAddMode = true;
+    }
 }
 
 void MainWindow::displayStationMarkersToggeled(bool bChecked)
@@ -5611,7 +5651,7 @@ void MainWindow::setStation(double lat, double lon, qint32 segmentId, qint32 ptI
     if(!sti1.segments.contains(sTxt))
       sti1.segments.append(sTxt);
    }
-   sql->updateStation(sti1);
+   sql->updateStation(&sti1);
   }
   QDate dt;
   if(si.segmentId() >0)
@@ -5696,7 +5736,7 @@ void MainWindow::moveStationMarker(qint32 stationKey, qint32 segmentId, double l
 //     else
          sti.latitude = lat;
          sti.longitude = lon;
-         sql->updateStation(sti);
+         sql->updateStation(&sti);
     }
     sti = sql->getStationInfo(stationKey);
     sti.latitude = lat;

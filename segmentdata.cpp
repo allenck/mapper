@@ -368,12 +368,12 @@ SegmentData::SegmentData(int route, QString name, int segmentId,
     _dateBegin = startDate;
     _dateEnd = endDate;
 }
-void SegmentData::displaySegment(QString date, QString color, QString trackUsage, bool bClearFirst)
+void SegmentData::displaySegment(QDate date, QString color, QString trackUsage, bool bClearFirst)
 {
     QVariantList points, objArray;
-    QList<RouteInfo> myArray ;
+    QList<RouteInfo*> myArray ;
     QString routeNames = "no route";
-    if(date != "")
+    if(date.isValid())
     {
         myArray = SQL::instance()->getRoutes(_segmentId, date);
         if (myArray.count()== 0)
@@ -383,8 +383,8 @@ void SegmentData::displaySegment(QString date, QString color, QString trackUsage
             //foreach (routeData rd in myArray)
             for(i=0; i<myArray.count(); i++)
             {
-                RouteInfo rd = myArray.at(i);
-                routeNames += rd.routeName();
+                RouteInfo* rd = myArray.at(i);
+                routeNames += rd->routeName();
                 //i++;
                 if (i+1 < myArray.count())
                     routeNames += ",";
@@ -428,11 +428,11 @@ void SegmentData::displaySegment(QString date, QString color, QString trackUsage
 void SegmentData::displaySegment( QString color,  bool bClearFirst)
 {
     QVariantList points, objArray;
-    QList<RouteInfo> myArray ;
+    QList<RouteInfo*> myArray ;
     QString routeNames = "no route";
     if(_dateBegin.isValid())
     {
-        myArray = SQL::instance()->getRoutes(_segmentId, _dateBegin.toString(_dtFormat));
+        myArray = SQL::instance()->getRoutes(_segmentId, _dateBegin);
         if (myArray.count()== 0)
         {
             int i = 0;
@@ -440,8 +440,8 @@ void SegmentData::displaySegment( QString color,  bool bClearFirst)
             //foreach (routeData rd in myArray)
             for(i=0; i<myArray.count(); i++)
             {
-                RouteInfo ri = myArray.at(i);
-                routeNames += ri.routeName();
+                RouteInfo* ri = myArray.at(i);
+                routeNames += ri->routeName();
                 //i++;
                 if (i+1 < myArray.count())
                     routeNames += ",";

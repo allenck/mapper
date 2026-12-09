@@ -14,7 +14,7 @@ RouteDlg::RouteDlg(QWidget *parent) :
 {
     ui->setupUi(this);
     _dtFormat = ((MyApplication*)QApplication::instance())->dateFormat();
-
+    ui->routeDescription->setReadOnly(false);
     config = Configuration::instance();
     config->changeFonts(this, config->font);
     //sql->setConfig(config);
@@ -1620,6 +1620,15 @@ void RouteDlg::btnAdd_Click()         // SLOT
   return;
  }
  _routeNbr = ui->rnw->newRoute();
+ if(_ri.route() != _routeNbr)
+ {
+     _ri = RouteInfo();
+     //ui->routeDescription->clear();
+     _ri.setAlphaRoute(ui->rnw->alphaRoute());
+     _ri.setRouteName(ui->rnw->newRouteName());
+     _ri.setStartDate(ui->dateStart->date());
+     _ri.setRoute(_routeNbr);
+ }
  ui->lblHelpText->setText("");
 
  try
@@ -1776,8 +1785,11 @@ void RouteDlg::btnAdd_Click()         // SLOT
   if(ui->routeDescription->dirty())
   {
       _ri.setDescription(ui->routeDescription->toHtml());
-      if(sql->updateRouteName(_ri))
+      _ri.setStartDate(ui->dateStart->date());
+      if(!sql->updateRouteName(&_ri))
       {
+          ui->lblHelpText->setText(tr("update routeName failed"));
+          ui->lblHelpText->setStyleSheet("color:red;");
           return;
       }
   }

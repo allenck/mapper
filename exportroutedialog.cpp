@@ -60,7 +60,7 @@ void ExportRouteDialog::btnCancel_clicked()
 
 void ExportRouteDialog::btnOK_clicked()
 {
- ExportSql exprt(config, this);
+    ExportSql exprt = ExportSql::instance();
  timer->start();
 
  for(int i=0; i<config->currCity->connections.count(); i++)

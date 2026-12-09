@@ -846,7 +846,7 @@
            </widget>
           </item>
           <item>
-           <widget class="QLineEdit" name="txtStreet">
+           <widget class="StreetsLineEdit" name="txtStreet">
             <property name="sizePolicy">
              <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
               <horstretch>1</horstretch>
@@ -1022,6 +1022,11 @@
    <extends>QWidget</extends>
    <header>qwebengineview.h</header>
    <container>1</container>
+  </customwidget>
+  <customwidget>
+   <class>StreetsLineEdit</class>
+   <extends>QLineEdit</extends>
+   <header>streetslineedit.h</header>
   </customwidget>
  </customwidgets>
  <resources>

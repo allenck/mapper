@@ -130,6 +130,14 @@ void WebViewBridge::setBounds(const QJsonValue &bounds )
     }
 }
 
+void WebViewBridge::setAddMode(const int mode)
+{
+    if(_addMode != mode)
+    {
+        _addMode = mode;
+        emit addModeChanged();
+    }
+}
 void WebViewBridge::setCurOpacity(const int opacity)
 {
     if(this->_opacity != opacity)
@@ -465,6 +473,16 @@ void WebViewBridge::movePointX(qint32 segmentId, qint32 i, double lat, double lo
     LatLng pt = LatLng(lat,lon);
     emit movePointSignalX(segmentId, i, pt, buildPoints(array));
     //m_parent->movePoint(segmentId, i, lat, lng);
+}
+
+void WebViewBridge::moveBPoint(qint32 stationId, qint32 i, double lat, double lng)
+{
+    emit moveBPointSignal(stationId, i, lat, lng);
+}
+
+void WebViewBridge::bPClicked(qint32 stationId, qint32 index)
+{
+    emit bPClickedSignal(stationId, index);
 }
 
 void WebViewBridge::insertPoint(int SegmentId, qint32 i, double newLat, double newLon)

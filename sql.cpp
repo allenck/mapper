@@ -1811,10 +1811,10 @@ QList<SegmentData> SQL::getRouteDatasForDate(int segmentId, QDate date)
 /// <param name="segmentid"></param>
 /// <param name="date"></param>
 /// <returns></returns>
-QList<RouteInfo> SQL::getRoutes(qint32 segmentid, QString date )
+QList<RouteInfo*> SQL::getRoutes(qint32 segmentid, QDate date )
 {
-    RouteInfo ri;
-    QList<RouteInfo> myArray = QList<RouteInfo>();
+    RouteInfo* ri;
+    QList<RouteInfo*> myArray = QList<RouteInfo*>();
 
     try
     {
@@ -1831,7 +1831,7 @@ QList<RouteInfo> SQL::getRoutes(qint32 segmentid, QString date )
             " join RouteName n on a.routeId = n.routeId"
             " join Companies c on a.companyKey = c.key"
             " where lineKey = " + QString("%1").arg(segmentid) +
-            " and '" + date + "' between a.startDate and a.endDate";
+            " and '" + date.toString(_dtFormat) + "' between a.startDate and a.endDate";
         QSqlQuery query = QSqlQuery(db);
         bool bQuery = query.exec(commandText);
         if(!bQuery)
@@ -1848,17 +1848,17 @@ QList<RouteInfo> SQL::getRoutes(qint32 segmentid, QString date )
         }
         while (query.next())
         {
-            ri = RouteInfo();
-            ri._route = query.value(0).toInt();
-            ri._routeName = query.value(1).toString();
-            ri._startDate = query.value(2).toDate();
-            ri._endDate = query.value(3).toDate();
-            ri._companyKey = query.value(4).toInt();
-            ri._tractionType = query.value(5).toInt();
-            ri._alphaRoute = query.value(6).toString();
-            ri._baseRoute = query.value(7).toInt();
-            ri._routeId = query.value(8).toInt();
-            ri._companyName = query.value(9).toString();
+            ri = new RouteInfo();
+            ri->_route = query.value(0).toInt();
+            ri->_routeName = query.value(1).toString();
+            ri->_startDate = query.value(2).toDate();
+            ri->_endDate = query.value(3).toDate();
+            ri->_companyKey = query.value(4).toInt();
+            ri->_tractionType = query.value(5).toInt();
+            ri->_alphaRoute = query.value(6).toString();
+            ri->_baseRoute = query.value(7).toInt();
+            ri->_routeId = query.value(8).toInt();
+            ri->_companyName = query.value(9).toString();
             myArray.append(ri);
         }
     }
@@ -3393,7 +3393,7 @@ StationInfo SQL::getStationInfo(qint32 stationKey)
 
  QString commandText = "SELECT stationKey, a.name, latitude, longitude, "
                        " startDate, endDate, routes, markerType, segmentId,"
-                       " infoKey, segments, routeType"
+                       " infoKey, segments, routeType, boardingPoints"
                        " from Stations a "
                        " where stationKey = " + QString("%1").arg(stationKey);
  QSqlQuery query = QSqlQuery(db);
@@ -3424,6 +3424,7 @@ StationInfo SQL::getStationInfo(qint32 stationKey)
   sti.infoKey = query.value(9).toInt();
   sti.segments = query.value(10).toString().split(",");
   sti.routeType = (RouteType)query.value(11).toInt();
+  sti.setBoardingPoints(query.value(12).toString());
  }
  return sti;
 }
@@ -3444,7 +3445,7 @@ QList<StationInfo> SQL::getStationsOnSegment(qint32 segmentId)
    if(!sti0.segments.contains(sTxt))
    {
     sti0.segments.append(sTxt);
-    updateStation(sti0);
+    updateStation(&sti0);
    }
    sList.append(sti0);
   }
@@ -3538,7 +3539,7 @@ bool SQL::updateStation(qint32 stationKey, qint32 infoKey)
 }
 
 
-bool SQL::updateStation(StationInfo sti)
+bool SQL::updateStation(StationInfo* sti)
 {
     bool ret = false;
     int rows = 0;
@@ -3548,21 +3549,22 @@ bool SQL::updateStation(StationInfo sti)
         if(!dbOpen(db))
             throw Exception(tr("database not open: %1").arg(__LINE__));
 
-        beginTransaction("updateStation");
+        //beginTransaction("updateStation");
 
-        QString commandText = "update Stations set latitude = " + QString("%1").arg(sti.latitude,0,'f',8)
-                              + ", longitude = " + QString("%1").arg(sti.longitude,0,'f',8)
-                              + ", startDate ='" + sti.startDate.toString(_dtFormat) + "'"
-                              + ", endDate ='" + sti.endDate.toString(_dtFormat) + "'"
-                              + ", routes = '" + sti.routes.join(",") + "'"
-                              + ", name = '" + sti.stationName + "'"
-                              + ", markerType ='" + sti.markerType + "'"
-                              + ", segmentId = " + QString::number(sti.segmentId)
-                              + ", infoKey = " + QString::number(sti.infoKey)
-                              + ", segments = '" + sti.segments.join(",")+ "'"
-                              + ", routeType = " + QString::number(sti.routeType)
-                              + ",lastUpdate=CURRENT_TIMESTAMP "
-                              " where stationKey = " + QString("%1").arg(sti.stationKey);
+        QString commandText = "update Stations set latitude = " + QString("%1").arg(sti->latitude,0,'f',8)
+                              + ", longitude = " + QString("%1").arg(sti->longitude,0,'f',8)
+                              + ", startDate ='" + sti->startDate.toString(_dtFormat) + "'"
+                              + ", endDate ='" + sti->endDate.toString(_dtFormat) + "'"
+                              + ", routes = '" + sti->routes.join(",") + "'"
+                              + ", name = '" + sti->stationName + "'"
+                              + ", markerType ='" + sti->markerType + "'"
+                              + ", segmentId = " + QString::number(sti->segmentId)
+                              + ", infoKey = " + QString::number(sti->infoKey)
+                              + ", segments = '" + sti->segments.join(",")+ "'"
+                              + ", routeType = " + QString::number(sti->routeType)
+                              + ", boardingPoints = '" + sti->boardingPointsToString() + "'"
+                              + ", lastUpdate=CURRENT_TIMESTAMP "
+                              " where stationKey = " + QString("%1").arg(sti->stationKey);
         QSqlQuery query = QSqlQuery(db);
         bool bQuery = query.exec(commandText);
         if(!bQuery)
@@ -3576,7 +3578,7 @@ bool SQL::updateStation(StationInfo sti)
         rows = query.numRowsAffected();
         if (rows > 0)
         {
-            commitTransaction("updateStation");
+            //commitTransaction("updateStation");
             ret = true;
         }
     }
@@ -3664,7 +3666,7 @@ QList<StationInfo> SQL::getStationsLikeName(QString name)
 
  QString commandText = "SELECT stationKey, a.name, latitude, longitude,"
                        " startDate, endDate, segmentId, Infokey, markerType,"
-                       " routes, segments, routeType"
+                       " routes, segments, routeType, boardingPoints"
                        " from Stations a where lower(name) like '%" + name.toLower() + "%' COLLATE NOCASE";
  QSqlQuery query = QSqlQuery(db);
  bool bQuery = query.exec(commandText);
@@ -3695,6 +3697,7 @@ QList<StationInfo> SQL::getStationsLikeName(QString name)
      sti.routes = query.value(9).toString().split(",");
      sti.segments = query.value(10).toString().split(",");
      sti.routeType = (RouteType)query.value(11).toInt();
+     sti.setBoardingPoints(query.value(12).toString());
      list.append(sti);
  }
  return list;
@@ -5005,7 +5008,7 @@ qint32 SQL::getNumericRoute(QString routeAlpha, QString * newAlphaRoute, bool * 
      }
     }
 
-    if (route != -1 && routePrefix.trimmed().isEmpty())
+    if (route != -1 && routePrefix.trimmed().isEmpty() && config->currCity->zeroLeadingRouteNumbers())
         *(newAlphaRoute) = (route < 10 ? "0" : "") + QString("%1").arg(route);
     else
         *(newAlphaRoute) = routeAlpha;
@@ -6318,7 +6321,8 @@ LatLng SQL::getPointInfo(qint32 pt, qint32 SegmentId)
             throw Exception(tr("database not open: %1").arg(__LINE__));
 
         // Retrieve the current start location for pt-1 to calculate the length
-        QString commandText = "Select StartLat, StartLon from [dbo].[LineSegment] where SegmentId = " +         QString("%1").arg(SegmentId) + " and sequence = " + QString("%1").arg(pt);
+        QString commandText = "Select StartLat, StartLon from Segments where SegmentId = " +
+                QString("%1").arg(SegmentId);// + " and sequence = " + QString("%1").arg(pt);
         QSqlQuery query = QSqlQuery(db);
         bool bQuery = query.exec(commandText);
         if(!bQuery)
@@ -7328,7 +7332,7 @@ bool SQL::modifyCurrentRoute(RouteInfo* rd, bool bStartDate, QDate dt)
      ri._startDate = dt;
  else
      ri._endDate = dt;
- if(!updateRouteName(ri))
+ if(!updateRouteName(&ri))
  {
     qDebug() << "updateRouteName failed";
     return false;
@@ -9754,7 +9758,7 @@ qint32 SQL::addStation(QString name, LatLng location, qint32 lineSegmentId, QStr
 
 }
 #endif
-qint32 SQL::addStation(StationInfo sti)
+bool SQL::addStation(StationInfo* sti)
 {
    int stationKey = -1;
    int rows = -1;
@@ -9765,10 +9769,10 @@ qint32 SQL::addStation(StationInfo sti)
            throw Exception(tr("database not open: %1").arg(__LINE__));
 
 
-
+        // See if already exists
        QString commandText = "select stationKey from Stations where name ='"
-         + sti.stationName + "' and startDate ='" + sti.startDate.toString(_dtFormat)
-         + "' and endDate = '" + sti.endDate.toString(_dtFormat) + "'";
+         + sti->stationName + "' and startDate ='" + sti->startDate.toString(_dtFormat)
+         + "' and endDate = '" + sti->endDate.toString(_dtFormat) + "'";
        QSqlQuery query = QSqlQuery(db);
        bool bQuery = query.exec(commandText);
        if(!bQuery)
@@ -9790,18 +9794,19 @@ qint32 SQL::addStation(StationInfo sti)
            return stationKey;
        }
        commandText = " insert into Stations (routes, name, latitude, longitude, "
-                     "startDate, endDate, segmentId, infoKey,MarkerType," \
-                     "segments, routeType) ";
-         "values ('" + sti.routes.join(",") + "','" +sti.stationName + "', "
-         + QString::number(sti.latitude,'g',8) + ","
-         + QString::number(sti.longitude,'g',8) + ",'"
-         + sti.startDate.toString(_dtFormat) + "','"
-         + sti.endDate.toString(_dtFormat)
-         + "', " + QString::number(sti.segmentId)
-         + ", " + QString::number(sti.infoKey)
-         + ",'" +sti.markerType + "'"
-         + ", '" + sti.segments.join(",") + "'"
-         + "," + QString::number(sti.routeType) + ")";
+                     "startDate, endDate, segmentId, infoKey,MarkerType,"
+                     "segments, routeType, boardingPoints) "
+         "values ('" + sti->routes.join(",") + "','" +sti->stationName + "', "
+         + QString::number(sti->latitude,'g',8) + ","
+         + QString::number(sti->longitude,'g',8) + ",'"
+         + sti->startDate.toString(_dtFormat) + "','"
+         + sti->endDate.toString(_dtFormat)
+         + "', " + QString::number(sti->segmentId)
+         + ", " + QString::number(sti->infoKey)
+         + ",'" +sti->markerType + "'"
+         + ", '" + sti->segments.join(",") + "'"
+         + "," + QString::number(sti->routeType)
+         + ",'" + sti->boardingPointsToString() +"')";
        bQuery = query.exec(commandText);
        if(!bQuery)
        {
@@ -9843,7 +9848,8 @@ qint32 SQL::addStation(StationInfo sti)
    {
        myExceptionHandler(e);
    }
-   return stationKey;
+   sti->stationKey = stationKey;
+   return true;
 }
 
 bool SQL::deleteStation(qint32 stationKey)
@@ -10801,6 +10807,7 @@ void SQL::checkTables(QSqlDatabase db)
       addColumn("RouteName", "description", "TEXT");
       addColumn("RouteName", "StartDate", "date");
       addColumn("RouteName", "EndDate", "date");
+      addColumn("RouteName", "stations", "TEXT");
       if(executeScript(":/sql/Sqlite3/sqlite3_recreate_routeName.sql"))
       {
           if(expandRouteName())
@@ -10809,6 +10816,18 @@ void SQL::checkTables(QSqlDatabase db)
               executeCommand("rollback;");
       }
   }
+  if(!doesColumnExist("RouteName", "Stations",db))
+  {
+      addColumn("RouteName", "Stations", "TEXT");
+      if(executeScript(":/sql/Sqlite3/sqlite3_recreate_routeName.sql"))
+      {
+          if(expandRouteName())
+              executeCommand("commit;");
+          else
+              executeCommand("rollback;");
+      }
+  }
+
 
   if(config->currConnection->servertype() == "PostgreSQL")
   {
@@ -10965,7 +10984,7 @@ void SQL::checkTables(QSqlDatabase db)
 
   if(!tableList.contains("RouteSeq", Qt::CaseInsensitive))
   {
-   ExportSql* esql = new ExportSql(false);
+   ExportSql* esql = ExportSql::instance();
    esql->createRouteSeqTable(db, config->currConnection->servertype());
   }
   if(!doesColumnExist("Segments", "pointArray",db))
@@ -10999,6 +11018,11 @@ void SQL::checkTables(QSqlDatabase db)
     executeScript(":/sql/MsSql/mssql_recreateStationTable.sql",db);
    else
     executeScript(":/sql/recreateStationTable.sql",db); // sqlite & mysql
+  }
+  if(!doesColumnExist("Stations", "boardingPoints",db))
+  {
+   addColumn("Stations", "boardingPoints", "varchar(200)");
+   executeScript(":/sql/Sqlite3/sqlite3_recreateStationTable.sql",db); // sqlite & mysql
   }
 
 
@@ -13221,7 +13245,13 @@ qint32 SQL::addRouteName(RouteInfo ri,bool *bAlreadyExists, QSqlDatabase db)
     QString canonicalName = ri._routeName.toLower();
     canonicalName = canonicalName.replace(" ", "");
     canonicalName = canonicalName.replace("-", "");
-
+    QString stationlist;
+    for(StationInfo* sti : ri._stations)
+    {
+        stationlist.append(QString::number(sti->stationKey)+ ",");
+    }
+    if(stationlist.endsWith(","))
+        stationlist.chop(1);
     QString commandText = "Select RouteId, startDate from RouteName  where canonicalName = '" + canonicalName +"' "
                                         "and startDate = '" + ri.startDate().toString(_dtFormat) +"'";
     QSqlQuery query = QSqlQuery(db);
@@ -13247,9 +13277,10 @@ qint32 SQL::addRouteName(RouteInfo ri,bool *bAlreadyExists, QSqlDatabase db)
      return routeId;
     }
 
-    commandText = "insert into RouteName (Name, description, canonicalName, startDate) values ("
+    commandText = "insert into RouteName (Name, description, stations,canonicalName, startDate) values ("
             "'" + ri._routeName.trimmed() + "',"
             "'" + ri.description()  + "',"
+            "'" + stationlist + "',"
             "'" + canonicalName + "',"
             "'" + ri.startDate().toString("yyyy-MM-dd") + "')";    bQuery = query.exec(commandText);
     if(!bQuery)
@@ -13374,31 +13405,98 @@ int SQL::getRouteId(QString routeName)
     return routeId;
 }
 
-
-bool SQL::updateRouteName(RouteInfo ri)
+// update or add a RouteName
+bool SQL::updateRouteName(RouteInfo* ri)
 {
     QSqlDatabase db = QSqlDatabase::database(SQL::_connectionName);
 
     if(!dbOpen(db))
         throw Exception(tr("database not open: %1").arg(__LINE__));
-    if(ri._routeId < 0)
+    ri->_canonicalName = ri->_routeName.toLower();
+    ri->_canonicalName = ri->_canonicalName.replace(" ", "");
+    ri->_canonicalName = ri->_canonicalName.replace("-", "");
+    QString stationlist;
+    for(StationInfo* sti : ri->_stations)
     {
-        qDebug() << "routeId must be > 0";
-        return false;
+        stationlist.append(QString::number(sti->stationKey)+ ",");
     }
-    QString canonicalName = ri._routeName.toLower();
-    canonicalName = canonicalName.replace(" ", "");
-    canonicalName = canonicalName.replace("-", "");
-    QString commandText = "Update RouteName set name ='" + ri._routeName + "',"
-                          "description='"+ri._description.replace("'","\''")+"', "
-                          "startdate = '" + ri._startDate.toString("yyyy-MM-dd")+ "',"
-                          "enddate = '" + ri._endDate.toString("yyyy-MM-dd")+ "',"
-                          "canonicalName = '" + canonicalName + "',"
-                          "lastUpdate =CURRENT_TIMESTAMP"
-                          + " where routeId = " + QString::number(ri._routeId);
+    if(stationlist.endsWith(","))
+        stationlist.chop(1);
+    QString commandText = "Select routeId "
+                          "from RouteName where canonicalName = '" + ri->companyName() +"' "
+                          + "and startDate ='" + ri->startDate().toString(_dtFormat) +"'";
     QSqlQuery query = QSqlQuery(db);
 
     bool bQuery = query.exec(commandText);
+   if(!bQuery)
+    {
+       QString errCommand = query.lastQuery() + " line:" + QString("%1").arg(__LINE__) +"\n";
+       qDebug() << errCommand;
+       QSqlError error = query.lastError();
+       SQLERROR(std::move(query));
+       throw SQLException(error.text() + " " + errCommand);
+    }
+
+    while (query.next())
+    {
+        ri->_routeId = query.value(0).toInt();
+    }
+    if(ri->_routeId < 0)
+    {
+        commandText = "insert into RouteName (Name, description, stations, canonicalName, startDate) values ("
+                "'" + ri->_routeName.trimmed() + "',"
+                "'" + ri->description().replace("'","\''")  + "',"
+                "'" + stationlist + "',"
+                "'" + ri->_canonicalName + "',"
+                "'" + ri->startDate().toString(_dtFormat) + "')";
+        bQuery = query.exec(commandText);
+        if(!bQuery)
+        {
+            QString errCommand = query.lastQuery() + " line:" + QString("%1").arg(__LINE__) +"\n";
+            qDebug() << errCommand;
+            QSqlError error = query.lastError();
+            SQLERROR(std::move(query));
+            //throw SQLException(error.text() + " " + errCommand);
+            return -1;
+        }
+        int rows = query.numRowsAffected();
+
+         // Now get the SegmentId (identity) value so it can be returned.
+         if(config->currConnection->servertype() == "Sqlite")
+           commandText = "SELECT LAST_INSERT_ROWID()";
+         else if(config->currConnection->servertype() == "MySql")
+           commandText = "SELECT LAST_INSERT_ID()";
+         else if(config->currConnection->servertype() == "MsSql")
+           commandText = "SELECT IDENT_CURRENT('RouteName')";
+         else // PostgreSQL
+           commandText = "SELECT max(routeid) from routename";
+         bQuery = query.exec(commandText);
+        if(!bQuery)
+         {
+            QString errCommand = query.lastQuery() + " line:" + QString("%1").arg(__LINE__) +"\n";
+            qDebug() << errCommand;
+            QSqlError error = query.lastError();
+            SQLERROR(std::move(query));
+            throw SQLException(error.text() + " " + errCommand);
+         }
+         while (query.next())
+         {
+           ri->setRouteId(query.value(0).toInt());
+         }
+         return true;
+    }
+
+    commandText = "Update RouteName set name ='" + ri->_routeName + "',"
+                          "description='"+ri->_description.replace("'","\''")+"', "
+                          "startdate = '" + ri->_startDate.toString(_dtFormat)+ "',"
+                          "enddate = '" + ri->_endDate.toString(_dtFormat)+ "',"
+                          "stations ='"+stationlist+"',"
+                          "canonicalName = '" + ri->_canonicalName + "',"
+                          "lastUpdate =CURRENT_TIMESTAMP"
+                          + " where routeId = " + QString::number(ri->_routeId);
+    query = QSqlQuery(db);
+
+    bQuery = query.exec(commandText);
     if(!bQuery)
     {
         QString errCommand = query.lastQuery() + " line:" + QString("%1").arg(__LINE__) +"\n";
@@ -13689,7 +13787,7 @@ bool SQL::expandRouteName()
         {
             if(cRi._canonicalName != pRi._canonicalName)
             {
-                if(!updateRouteName(cRi)) //update existing RouteName with start and end dates
+                if(!updateRouteName(&cRi)) //update existing RouteName with start and end dates
                 {
                     qDebug() << "update routeName failed";
                     return false;

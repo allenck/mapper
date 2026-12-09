@@ -24,6 +24,7 @@ class WebViewBridge : public QObject
     Q_PROPERTY(QVariant myRslt MEMBER _myRslt WRITE setMyRslt NOTIFY myRsltChanged FINAL)
     Q_PROPERTY(int opacitycurOpacity READ curOpacity WRITE setCurOpacity NOTIFY curOpacityChanged FINAL)
     Q_PROPERTY(bool bRunInBrowser  READ runInBrowser WRITE setRunInBrowser NOTIFY runInBrowserChanged FINAL)
+    Q_PROPERTY(int addMode READ currAddMode WRITE setAddMode NOTIFY addModeChanged FINAL)
 
 public:
     // 2. Constructor
@@ -41,6 +42,7 @@ public:
     int curOpacity() const {return _opacity;}
     bool runInBrowser(){return _bRunInBrowser;}
     void setRunInBrowser(bool bRunInBrowser){_bRunInBrowser = bRunInBrowser;}
+    int currAddMode() {return _addMode;}
 
     MainWindow* m_parent = nullptr;
     LatLng curLatLng() {return _latLng;}
@@ -115,6 +117,7 @@ public slots:
     void movePointX(qint32 segmentId, qint32 i, double lat, double lon, QVariantList array);
     void insertPoint(int SegmentId, qint32 i, double newLat, double newLon);
     void insertPointX(int SegmentId, qint32 i, QVariantList array);
+    void moveBPoint(qint32 stationId, qint32 i, double lat, double lng);
     void updateIntersection(qint32 i, double newLat, double newLon);
     // void displayZoom(int zoom);
     void showSegmentsAtPoint(double lat, double lon, qint32 segmentId);
@@ -132,14 +135,15 @@ public slots:
     void rightClicked(double lat, double lon);
     void screenshot(QString base64image);
     //void initialized();
-    void addPointMode(bool);
+    void addPointMode(bool); // true id currently adding points to segment
     void pinClicked(int, double lat, double lon, QString street, int streetId, QString location, int seq);
     void pinMarkerMoved(double lat, double lon);
     bool setupbridge();
     QString createIcon(QColor color);
     void mapTypeChanged();
     //void zoomChanged(int zoom);
-
+    void setAddMode(const int mode);
+    void bPClicked(qint32 stationId, qint32 index);
 
 signals:
     // 5. Notification Signals
@@ -155,6 +159,7 @@ signals:
     void curOpacityChanged();
     void runInBrowserChanged();
     void boundsChanged();
+    void addModeChanged();
 
     void executeScript(QString func, QString parms);
     QT_DEPRECATED void executeScript2(QString func, QString parms, QString name, QString value);
@@ -180,6 +185,8 @@ signals:
     void on_pinClicked(int pinId, LatLng latLng, QString street, int streetid, QString location, int seq);
     void on_pinMarkerMoved(LatLng latLng);
     void on_connection_closed();
+    void moveBPointSignal(qint32 stationId, qint32 i, double newLat, double newLon);
+    void bPClickedSignal(qint32 stationId, qint32 index);
 
 private slots:
 
@@ -195,6 +202,7 @@ private:
     QJsonValue _bounds;
     QString _options;
     bool _bRunInBrowser;
+    int _addMode =-1;
     int _opacity;
     static WebViewBridge* _instance;
     bool bResultReceived;

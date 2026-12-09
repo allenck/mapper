@@ -7,7 +7,7 @@
     <x>0</x>
     <y>0</y>
     <width>800</width>
-    <height>600</height>
+    <height>601</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -31,8 +31,8 @@
        <string>...</string>
       </property>
       <property name="icon">
-       <iconset resource="../Resources/mapper.qrc">
-        <normaloff>:/go.png</normaloff>:/go.png</iconset>
+       <iconset>
+        <normaloff>Resources/icons/go.png</normaloff>Resources/icons/go.png</iconset>
       </property>
      </widget>
     </item>
@@ -74,8 +74,8 @@
        <string>...</string>
       </property>
       <property name="icon">
-       <iconset resource="../Resources/mapper.qrc">
-        <normaloff>:/fileload.png</normaloff>:/fileload.png</iconset>
+       <iconset>
+        <normaloff>Resources/icons/fileload.png</normaloff>Resources/icons/fileload.png</iconset>
       </property>
      </widget>
     </item>
@@ -95,8 +95,8 @@
        <string>...</string>
       </property>
       <property name="icon">
-       <iconset resource="../Resources/mapper.qrc">
-        <normaloff>:/rollback.png</normaloff>:/rollback.png</iconset>
+       <iconset>
+        <normaloff>Resources/icons/rollback.png</normaloff>Resources/icons/rollback.png</iconset>
       </property>
      </widget>
     </item>
@@ -116,8 +116,8 @@
        <string>...</string>
       </property>
       <property name="icon">
-       <iconset resource="../Resources/mapper.qrc">
-        <normaloff>:/filesave.png</normaloff>:/filesave.png</iconset>
+       <iconset>
+        <normaloff>Resources/icons/filesave.png</normaloff>Resources/icons/filesave.png</iconset>
       </property>
      </widget>
     </item>
@@ -172,8 +172,8 @@
        <string>...</string>
       </property>
       <property name="icon">
-       <iconset resource="../Resources/mapper.qrc">
-        <normaloff>:/trash.png</normaloff>:/trash.png</iconset>
+       <iconset>
+        <normaloff>Resources/icons/trash.png</normaloff>Resources/icons/trash.png</iconset>
       </property>
      </widget>
     </item>
@@ -202,14 +202,14 @@
      <x>0</x>
      <y>0</y>
      <width>800</width>
-     <height>22</height>
+     <height>33</height>
     </rect>
    </property>
   </widget>
   <widget class="QStatusBar" name="statusbar"/>
  </widget>
  <resources>
-  <include location="../Resources/mapper.qrc"/>
+  <include location="Resources/mapper.qrc"/>
  </resources>
  <connections/>
 </ui>

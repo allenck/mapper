@@ -59,7 +59,7 @@ public:
     void deletePoint(int ptnum);
     void checkTracks();
     void clearList() {_pointList.clear();}
-    void displaySegment(QString date, QString color, QString trackUsage, bool bClearFirst);
+    void displaySegment(QDate date, QString color, QString trackUsage, bool bClearFirst);
     QString toString() const;
     qint32 segmentId() const {return _segmentId;}
     void setSegmentId(int segmentId) {_segmentId = segmentId;}

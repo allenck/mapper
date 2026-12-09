@@ -137,7 +137,7 @@ QSqlDatabase Connection::configure(const QString cName)
     if(tableList.isEmpty())
        throw Exception(tr("No tables exist in this database"));
    sysTableList = db.tables(QSql::SystemTables);
-   ExportSql* eSql = new ExportSql(false);
+   ExportSql* eSql = ExportSql::instance();
    bool tableError = false;
    try {
        if(!tableList.contains("Parameters",Qt::CaseInsensitive))

@@ -29,7 +29,7 @@ private:
  SQL* sql;
  //QList<SegmentInfo> segmentlist;
  MainWindow* myParent;
- SegmentInfo si;
+ //SegmentInfo si;
  void setUpdate();
  //QPushButton* btnUpdate;
  //QPushButton* btnVerifyDates;

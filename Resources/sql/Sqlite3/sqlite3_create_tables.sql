@@ -115,9 +115,11 @@ CREATE TABLE if not exists RouteName (
         Description varchar(1000), 
         StartDate date, 
         EndDate date, 
+        Stations TEXT,
         canonicalName varchar(140), 
         lastUpdate timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP, 
-        UNIQUE (name, startDate));
+        UNIQUE (name, startDate)
+);
 
 CREATE TABLE if not exists Routes (
   Route int(11) NOT NULL,

@@ -87,6 +87,7 @@ public:
 };
 
 #endif
+class StationWizard;
 class SystemConsoleAction;
 class WebViewAction;
 class QAction;
@@ -432,6 +433,7 @@ private:
     QAction* upgradeCommentsAct;
     QAction* selectOverlaysAct;
     QAction* expandRouteNameAct;
+    QAction* stationWizardAct;
 
     QWidgetAction *sortTypeAct;
     QComboBox * cbSort;
@@ -541,6 +543,7 @@ private:
     QString getMarkerImagePath(QString tmplt, QString name, QString text, double offset);
     Overlay* currentOv = nullptr;
     QString _dtFormat;
+    StationWizard* stationWizard = nullptr;
 
 private slots:
 //    void aCopy();

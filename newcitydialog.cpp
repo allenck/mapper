@@ -1,4 +1,5 @@
 #include "newcitydialog.h"
+#include "exportsql.h"
 #include "parameters.h"
 #include "qpushbutton.h"
 #include "querydialog.h"
@@ -126,7 +127,7 @@ void NewCityDialog::on_sqlite_fn_edited()
     else {
         ui->sqlite_filename->setText(sqliteFn + ".sqlite3");
     }
-    if(dbFiles.contains(sqliteFn,Qt::CaseInsensitive)==0)
+    if(dbFiles.contains(sqliteFn,Qt::CaseInsensitive)==0 && !ui->name->text().isEmpty())
     {
         int ret = QMessageBox::question(this, tr("Database exists"),tr("The database already exists.\n"
 "        Do you want to use it or create a new one?"), QMessageBox::Yes | QMessageBox::No);
@@ -373,7 +374,7 @@ void NewCityDialog::verifyDb()
         }
         connections = QSqlDatabase::connectionNames();
     }
-    db = QSqlDatabase::addDatabase("QSQLITE",connection->connectionName());
+    db = QSqlDatabase::addDatabase("QSQLITE",_city->getLabel());
     db.setDatabaseName("Resources/databases/" + ui->sqlite_filename->text());
     if(db.open())
     {
@@ -384,6 +385,33 @@ void NewCityDialog::verifyDb()
             ui->lblHelp->setText(tr("The database is empty. It cannot be used"));
             ui->sqlite_filename->setFocus();
             return;
+        }
+        ExportSql* exportSql = ExportSql::instance();
+
+        QSqlDatabase srcDb = QSqlDatabase::database(sql->connectionName(),true);
+        if(!exportSql->requiredTablesPresent(db))
+        {
+            QMessageBox::critical(this, tr("Error"), tr("The required tables have not been created.\n"
+                                                        " Continue to create the tables and a first route."),
+                                  QMessageBox::Ok);
+            return;
+        }
+        if(!exportSql->verifyTables(srcDb, db))
+        {
+            QMessageBox::critical(this, tr("Error"), tr("The required tables are present\n"
+                                                        " but may need updating which will be done when you click Ok."));
+            return;
+        }
+        else
+        {
+            int ret =QMessageBox::information(this, tr("Tables Ok"), tr("The database appears to be OK\n"
+                                                               " Click on Ok to add it to the app or cancel to do nothing."),
+                                     QMessageBox::Ok | QMessageBox::Cancel);
+            if(ret == QMessageBox::Ok)
+            {
+                config->addCity(_city);
+            }
+            close();
         }
     }
 }

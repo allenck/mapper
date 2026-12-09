@@ -1,6 +1,7 @@
 #include "segmentselectionwidget.h"
 #include "qcompleter.h"
 #include "segmentdescription.h"
+#include "sql.h"
 #include "ui_segmentselectionwidget.h"
 #include "clipboard.h"
 #include <qlineedit.h>
@@ -11,16 +12,16 @@ SegmentSelectionWidget::SegmentSelectionWidget(QWidget *parent) :
   QWidget(parent),
   ui(new Ui::SegmentSelectionWidget)
 {
- ui->setupUi(this);
- cbSegmentsGrp = new QButtonGroup(this);
- cbSegmentsGrp->addButton(ui->rbSingle);
- cbSegmentsGrp->addButton(ui->rbDouble);
- cbSegmentsGrp->addButton(ui->rbBoth);
- ui->rbBoth->setChecked(true);
- //sql = SQL::instance();
- QCompleter* completer = ui->cbStreets->completer();
+    ui->setupUi(this);
+    cbSegmentsGrp = new QButtonGroup(this);
+    cbSegmentsGrp->addButton(ui->rbSingle);
+    cbSegmentsGrp->addButton(ui->rbDouble);
+    cbSegmentsGrp->addButton(ui->rbBoth);
+    ui->rbBoth->setChecked(true);
+    sql = SQL::instance();
+    QCompleter* completer = ui->cbStreets->completer();
 
- connect(ui->cbSegments, &QComboBox::currentIndexChanged, this,[=](int index){
+    connect(ui->cbSegments, &QComboBox::currentIndexChanged, this,[=](int index){
      QColor bkColor = Qt::white;
      if(index >=0)
      {
@@ -34,7 +35,17 @@ SegmentSelectionWidget::SegmentSelectionWidget(QWidget *parent) :
      QPalette p = ui->cbSegments->lineEdit()->palette();
      p.setColor(ui->cbSegments->lineEdit()->backgroundRole(),bkColor);
      ui->cbSegments->lineEdit()->setPalette(p);
- });
+    });
+    connect(sql, &SQL::segmentChanged, this, [=](const SegmentInfo si, SQL::CHANGETYPE t){
+        if(t == SQL::ADD)
+        {
+            if(!_streets->contains(si.streetName()))
+            {
+                _streets->append(si.streetName());
+                ui->cbStreets->addItem(si.streetName(),si.streetName().toLower());
+            }
+        }
+    });
 }
 
 void SegmentSelectionWidget::initialize(QMap<int, SegmentInfo> cbSegmentInfoMap)
@@ -368,41 +379,48 @@ void SegmentSelectionWidget::refreshStreetsCb()
     bCbStreetsRefreshing = true;
     QString selectedStreet = ui->cbStreets->currentText();
     ui->cbStreets->clear();
-    QStringList streets;
-
+    if(_streets == nullptr)
+        _streets = new QStringList();
     //streets = StreetsTableModel::instance()->getStreetnamesList(ui->cbLocation->currentText());
-    streets = _segmentsByStreet.keys();
+    //_streets = _segmentsByStreet.keys();
+    for(QString s : _segmentsByStreet.keys()) _streets->append(s);
 //#else
     //QStringList tokens;
    // QStringList tokens2;
     //QString description;
     selectedStreet = ui->cbStreets->currentText();
 
-    streets.clear();
+    _streets->clear();
     //cbSegmentInfoMap = sql->getSegmentInfoList(ui->cbLocation->currentText());
     QMultiMapIterator<QString, SegmentInfo> iter(_segmentsByStreet);
     //foreach(QString street, _segmentsByStreet.keys())
     while(iter.hasNext())
     {
         iter.next();
-        if(!streets.contains(iter.key()) &&
+        if(!_streets->contains(iter.key()) &&
             (ui->cbLocation->currentText().isEmpty()||iter.value()._location == ui->cbLocation->currentText()))
       {
-            streets.append(iter.key());
+            _streets->append(iter.key());
       }
     } // end for
     //streets.sort();
     //ui->cbStreets->addItems(streets);
-    foreach(QString s, streets)
+    foreach(QString s, *_streets)
     {
         QString data = s;
         data = data.remove(' ');
         ui->cbStreets->addItem(s,data.toLower());
     }
-    ui->cbStreets->setCompleter(new QCompleter(streets,this));
+    ui->cbStreets->setCompleter(new QCompleter(*_streets,this));
     ui->cbStreets->completer()->setCaseSensitivity(Qt::CaseInsensitive);
     ui->cbStreets->setCurrentIndex(ui->cbStreets->findText(selectedStreet));
     bCbStreetsRefreshing = false;
+}
+
+QStringList* SegmentSelectionWidget::_streets = nullptr;
+QStringList* SegmentSelectionWidget::streets()
+{
+    return _streets;
 }
 
 void SegmentSelectionWidget::cbStreets_editingFinished()
@@ -488,7 +506,7 @@ SegmentInfo SegmentSelectionWidget::segmentSelected()
  //OtherRouteView::instance()->showRoutesUsingSegment(m_SegmentId);
  //currSd = SegmentData(sql->getSegmentInfo(m_SegmentId));
  currSi = cbSegmentInfoMap.value(m_SegmentId);
- emit segmentSelected(currSi);
+ //emit segmentSelected(currSi);
  return currSi;
 }
 

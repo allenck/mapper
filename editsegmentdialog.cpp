@@ -19,14 +19,15 @@ EditSegmentDialog::EditSegmentDialog(SegmentInfo si, QWidget *parent) :
   QDialog(parent),
   ui(new Ui::EditSegmentDialog)
 {
- this->si = si;
+    _sd = new SegmentData(si);
+
  common();
- segmentSelected(this->si);
+ segmentSelected(*_sd);
 
  QList<SegmentData*> listOfSegments = SQL::instance()->getRouteSegmentsInOrder(rd->route(),
                                                                                rd->routeName(), rd->companyKey(), rd->endDate());
  foreach (SegmentData* sd, listOfSegments) {
-  if(sd->segmentId() == si.segmentId())
+  if(sd->segmentId() == _sd->segmentId())
   {
    _sd = sd;
    oneWay = sd->oneWay();
@@ -46,19 +47,21 @@ EditSegmentDialog::EditSegmentDialog(SegmentData *sd, QWidget *parent) :
   QDialog(parent),
   ui(new Ui::EditSegmentDialog)
 {
- this->si = SegmentInfo(*sd);
- common();
- //this->si = sql->getSegmentInfo(sd->segmentId());
- segmentSelected(si);
+    //this->si = SegmentInfo(*sd);
+    _sd = sd;
 
- _sd = sd;
- oneWay = sd->oneWay();
- direction = sd->direction();
+    common();
+    //this->si = sql->getSegmentInfo(sd->segmentId());
+    segmentSelected(*sd);
+
+    oneWay = sd->oneWay();
+    direction = sd->direction();
 }
 
 void EditSegmentDialog::common()
 {
  ui->setupUi(this);
+    setModal(false);
  sql = SQL::instance();
  _dtFormat = ((MyApplication*)QApplication::instance())->dateFormat();
 
@@ -78,13 +81,15 @@ void EditSegmentDialog::common()
 
  QStringList routeTypes = QStringList() << "Surface" << "Surface PRW" << "Rapid Transit" << "Subway" << "Rail"  << "Incline" << "Other";
  ui->cbRouteType->addItems(routeTypes);
- ui->txtPoints->setText(QString::number(si.pointList().count()));
- ui->txtKm->setText(QString::number(si.length()));
- ui->txtMiles->setText(QString::number(si.length()* 0.621371192));
- ui->txtBearing->setText(QString("%1°").arg(si.bearing().angle()));
+ ui->txtPoints->setText(QString::number(_sd->pointList().count()));
+ ui->txtKm->setText(QString::number(_sd->length()));
+ ui->txtMiles->setText(QString::number(_sd->length()* 0.621371192));
+ ui->txtBearing->setText(QString("%1°").arg(_sd->bearing().angle()));
  ui->btnSave->setEnabled(false);
- ui->txtDirection->setText(si.direction());
- ui->txtNewerName->setText(si.newerName());
+ ui->txtDirection->setText(_sd->direction());
+ ui->txtNewerName->setText(_sd->newerName());
+ ui->txtDescription->configure();
+ //ui->txtDescription->setText(_sd->description());
  //ui->chkOneWay->setVisible(sd);
 // ui->usageLabel->setVisible(sd != nullptr && sd->oneWay()==  "Y" && si->tracks()==2 );
 // ui->trackUsage->setVisible(sd != nullptr && sd->oneWay()==  "Y" && si->tracks()==2);
@@ -108,31 +113,31 @@ connect(ui->btnSave, &QPushButton::clicked, [=]{
  //connect(ui->trackUsage, SIGNAL(currentIndexChanged(int)), this, SLOT(On_trackUsageChanged(int)));
 
  connect(ui->btnRecalc, &QPushButton::clicked, [=]{
-     bool rslt = sql->recalculateSegmentDates(&si);
-     if(rslt && (si.startDate() < ui->dtBegin->date()))
+     bool rslt = sql->recalculateSegmentDates(_sd);
+     if(rslt && (_sd->startDate() < ui->dtBegin->date()))
      {
          if(ui->dtBegin->date() == ui->doubleTracked->date())
-             ui->doubleTracked->setDate(si.startDate());
-         ui->dtBegin->setDate(si.startDate());
-         ui->dtEnd->setDate(si.endDate());
+             ui->doubleTracked->setDate(_sd->startDate());
+         ui->dtBegin->setDate(_sd->startDate());
+         ui->dtEnd->setDate(_sd->endDate());
      }
  });
 
- oldestStartDate = si.endDate();
- latestEndDate = si.startDate();
- oldestDoubleTrackDate = si.endDate();
+ oldestStartDate = _sd->endDate();
+ latestEndDate = _sd->startDate();
+ oldestDoubleTrackDate = _sd->endDate();
 
- if(si.tracks() == 1)
+ if(_sd->tracks() == 1)
   ui->doubleTracked->setVisible(false);
- ui->doubleTracked->setDate(si.doubleDate());
+ ui->doubleTracked->setDate(_sd->doubleDate());
  //ui->chkOneWay->setChecked(sd->oneWay()=="Y");
 
- QList<SegmentInfo> dups = sql->getSegmentsInSameDirection(si);
+ QList<SegmentInfo> dups = sql->getSegmentsInSameDirection(*_sd);
  foreach(SegmentInfo dup, dups)
  {
   dupSegments.append(dup);
   ui->listWidget->addItem(dup.toString());
-  if(dup.segmentId()>0 && dup.routeType() == si.routeType())
+  if(dup.segmentId()>0 && dup.routeType() == _sd->routeType())
   {
     QList<SegmentData*> routes = sql->getRouteSegmentsBySegment(dup.segmentId());
     foreach(SegmentData* sd, routes)
@@ -146,14 +151,14 @@ connect(ui->btnSave, &QPushButton::clicked, [=]{
     }
   }
  }
- reversed = sql->getSegmentsInOppositeDirection(si);
+ reversed = sql->getSegmentsInOppositeDirection(*_sd);
  foreach(SegmentInfo dup, reversed)
  {
-  if(dup.segmentId()>0 && dup.routeType() == si.routeType())
+  if(dup.segmentId()>0 && dup.routeType() == _sd->routeType())
   {
    dupSegments.append(dup);
    ui->listWidget->addItem(dup.toString());
-   if(dup.segmentId()>0 && dup.routeType() == si.routeType())
+   if(dup.segmentId()>0 && dup.routeType() == _sd->routeType())
    {
      QList<SegmentData*> routes = sql->getRouteSegmentsBySegment(dup.segmentId());
      foreach(SegmentData* sd, routes)
@@ -172,12 +177,12 @@ connect(ui->btnSave, &QPushButton::clicked, [=]{
  {
   ui->lblHelp->setText(tr("Duplicate segments exist"));
   ui->lblHelp->setStyleSheet("color:#FFA500");
-  si.setStartDate(oldestStartDate);
-  si.setEndDate(latestEndDate);
-  si.setDoubleDate(oldestDoubleTrackDate);
+  _sd->setStartDate(oldestStartDate);
+  _sd->setEndDate(latestEndDate);
+  _sd->setDoubleDate(oldestDoubleTrackDate);
  }
- ui->dtBegin->setDate(si.startDate());
- ui->dtEnd->setDate(si.endDate());
+ ui->dtBegin->setDate(_sd->startDate());
+ ui->dtEnd->setDate(_sd->endDate());
 }
 
 EditSegmentDialog::~EditSegmentDialog()
@@ -192,13 +197,13 @@ bool compareSegmentInfoByName1(const SegmentData & s1, const SegmentData & s2)
 
 void EditSegmentDialog::segmentSelected(SegmentInfo si)
 {
- if(si.segmentId()<0)
+ if(_sd->segmentId()<0)
   return;
  ui->btnSave->setEnabled(false);
  bStartDateEdited = false;
  bEndDateEdited = false;
 
- ui->cbLocation->setCurrentText(si.location());
+ ui->cbLocation->setCurrentText(_sd->location());
  connect(ui->cbLocation, &QComboBox::editTextChanged, [=]
  {
    if(!_locations.contains( ui->cbLocation->currentText()))
@@ -206,33 +211,33 @@ void EditSegmentDialog::segmentSelected(SegmentInfo si)
     qDebug() << "location " << " added";
    }
  });
- if(si.segmentId() > 0)
+ if(_sd->segmentId() > 0)
  {
-  ui->label_segmentId->setText(QString::number(si.segmentId()));
-  ui->txtDescription->setText(si.description());
+  ui->label_segmentId->setText(QString::number(_sd->segmentId()));
+  ui->txtDescription->setText(_sd->description());
   //ui->chkOneWay->setVisible(sd);
  }
- ui->sbTracks->setValue(si.tracks());
- ui->cbRouteType->setCurrentIndex(si.routeType());
- ui->dtBegin->setDate(si.startDate());
- ui->doubleTracked->setDate(si.doubleDate());
- ui->dtEnd->setDate(si.endDate());
- ui->txtPoints->setText(QString::number(si.pointList().count()));
- ui->txtKm->setText(QString::number(si.length(),'g', 3));
- ui->txtMiles->setText(QString::number(si.length()*0.621371192,'g',3));
- ui->txtDirection->setText(si.direction());
- ui->txtBearing->setText(QString::number(si.bearing().angle(),'g',4));
+ ui->sbTracks->setValue(_sd->tracks());
+ ui->cbRouteType->setCurrentIndex(_sd->routeType());
+ ui->dtBegin->setDate(_sd->startDate());
+ ui->doubleTracked->setDate(_sd->doubleDate());
+ ui->dtEnd->setDate(_sd->endDate());
+ ui->txtPoints->setText(QString::number(_sd->pointList().count()));
+ ui->txtKm->setText(QString::number(_sd->length(),'g', 3));
+ ui->txtMiles->setText(QString::number(_sd->length()*0.621371192,'g',3));
+ ui->txtDirection->setText(_sd->direction());
+ ui->txtBearing->setText(QString::number(_sd->bearing().angle(),'g',4));
 
 // sql->getSegmentDates(si);
 // if(sd.bNeedsUpdate)
 //  btnUpdate->setEnabled(true);
  ui->btnSave->setEnabled(true);
- ui->txtRoutes->setText(QString::number(/*sd.routeCount*/sql->getCountOfRoutesUsingSegment(si.segmentId())));
+ ui->txtRoutes->setText(QString::number(/*sd.routeCount*/sql->getCountOfRoutesUsingSegment(_sd->segmentId())));
 }
 
 void EditSegmentDialog::On_cbRouteType_currentIndexChanged(int i)
 {
- si.setRouteType((RouteType)i);
+ _sd->setRouteType((RouteType)i);
 }
 
 void EditSegmentDialog::On_sbTracks_valueChanged(int v)
@@ -243,7 +248,7 @@ void EditSegmentDialog::On_sbTracks_valueChanged(int v)
   //QMessageBox::warning(this, tr("Warning"), "There are no segments defined in the opposite direction");
   ui->lblHelp->setText("There are no segments defined in the opposite direction");
  }
- si.setTracks(v);
+ _sd->setTracks(v);
  ui->doubleTracked->setVisible(v==2);
 
 }
@@ -257,24 +262,24 @@ void EditSegmentDialog::On_txtDescription_editingFinished()
    return;
   }
   SegmentInfo si1 = sql->getSegmentIdForDescription(txt);
-  if(si.segmentId()==-1 && si1.segmentId() >0)
+  if(_sd->segmentId()==-1 && si1.segmentId() >0)
   {
    ui->lblHelp->setText(tr("description aready present for segment %1").arg(si1.segmentId()));
    return;
   }
-  if(si.segmentId() > 0 && si1.segmentId()>0 && (si.segmentId()!= si1.segmentId()))
+  if(_sd->segmentId() > 0 && si1.segmentId()>0 && (_sd->segmentId()!= si1.segmentId()))
   {
    ui->lblHelp->setText(tr("description aready present for segment %1").arg(si1.segmentId()));
    return;
   }
 
   //sd->setDescription(txt);
-  si.setDescription(txt);
+  _sd->setDescription(txt);
   int ix = txt.indexOf(",");
   if(ix > 0)
-   si.setStreetName(txt.mid(0,ix));
+   _sd->setStreetName(txt.mid(0,ix));
   else
-   si.setStreetName("");
+   _sd->setStreetName("");
   setUpdate();
 }
 
@@ -292,9 +297,9 @@ void EditSegmentDialog::On_dtBegin_editingFinished()
   QMessageBox::critical(this, tr("date error"), "The Begin date must be before the end date");
   return;
  }
- if(dt > si.startDate())
+ if(dt > _sd->startDate())
  {
-  QList<SegmentData> list = sql->getRouteDatasForDate(si.segmentId(), dt);
+  QList<SegmentData> list = sql->getRouteDatasForDate(_sd->segmentId(), dt);
   QString detail;
   foreach (SegmentData sd, list)
   {
@@ -309,11 +314,11 @@ void EditSegmentDialog::On_dtBegin_editingFinished()
   msg.setDetailedText(detail);
   if(msg.exec() == QMessageBox::Yes)
   {
-   si.setStartDate(dt);
+   _sd->setStartDate(dt);
    setUpdate();
   }
   else
-   ui->dtBegin->setDate(si.startDate());
+   ui->dtBegin->setDate(_sd->startDate());
   msg.close();
  }
 }
@@ -333,9 +338,9 @@ void EditSegmentDialog::On_dtEnd_editingFinished()
   QMessageBox::critical(this, tr("date error"), "The Begin date must be before the end date");
   return;
  }
- if(dt < si.endDate())
+ if(dt < _sd->endDate())
  {
-   QList<SegmentData> list = sql->getRouteDatasForDate(si.segmentId(), dt);
+   QList<SegmentData> list = sql->getRouteDatasForDate(_sd->segmentId(), dt);
    QString detail;
    foreach (SegmentData sd, list)
    {
@@ -351,11 +356,11 @@ void EditSegmentDialog::On_dtEnd_editingFinished()
    msg.exec();
    if(msg.exec() == QMessageBox::Yes)
    {
-     si.setEndDate(dt);
+     _sd->setEndDate(dt);
      setUpdate();
    }
    else
-     ui->dtEnd->setDate(si.endDate());
+     ui->dtEnd->setDate(_sd->endDate());
    msg.close();
  }
 }
@@ -375,7 +380,7 @@ void EditSegmentDialog::On_doubleTrackedDate_editingFinished()
    ui->lblHelp->setText("Double Tracked Date must be after startDate or before end date!");
    return;
   }
-  si.setDoubleDate(ui->doubleTracked->date());
+  _sd->setDoubleDate(ui->doubleTracked->date());
   ui->btnSave->setEnabled(true);
  }
 }
@@ -396,24 +401,24 @@ void EditSegmentDialog::On_btnSave_clicked()
     ui->lblHelp->setText("End date must be after start date!");
     return;
   }
-  if(si.segmentId() == -1)
+  if(_sd->segmentId() == -1)
   {
     ui->lblHelp->setText("invalid segmentId");
     return;
   }
 
-  si.setEndDate(ui->dtEnd->date());
-  si.setStartDate(ui->dtBegin->date());
-  si.setLocation(ui->cbLocation->currentText());
-  si.setDoubleDate(ui->doubleTracked->date());
-  si.setRouteType((RouteType)ui->cbRouteType->currentIndex());
-  si.setNewerName(ui->txtNewerName->text());
-  if(si.tracks() == 2 && dupSegments.count() > 0)
+  _sd->setEndDate(ui->dtEnd->date());
+  _sd->setStartDate(ui->dtBegin->date());
+  _sd->setLocation(ui->cbLocation->currentText());
+  _sd->setDoubleDate(ui->doubleTracked->date());
+  _sd->setRouteType((RouteType)ui->cbRouteType->currentIndex());
+  _sd->setNewerName(ui->txtNewerName->text());
+  if(_sd->tracks() == 2 && dupSegments.count() > 0)
   {
    QString infoText;
    foreach (SegmentInfo siDup, dupSegments)
    {
-    if(this->si.segmentId() != siDup.segmentId() && siDup.tracks()==2)
+    if(this->_sd->segmentId() != siDup.segmentId() && siDup.tracks()==2)
     {
      // 2 track segment already exists!
      int ret = QMessageBox::question(nullptr, tr("Duplicate exists"), tr("A duplicate already exists. "
@@ -428,11 +433,11 @@ void EditSegmentDialog::On_btnSave_clicked()
        else
         trackUsage = "L";
       }
-      QString txt = QString("update Routes set lineKey = %1, trackUsage = '%3' where lineKey = %2").arg(siDup.segmentId()).arg( this->si.segmentId()).arg(trackUsage);
+      QString txt = QString("update Routes set lineKey = %1, trackUsage = '%3' where lineKey = %2").arg(siDup.segmentId()).arg( this->_sd->segmentId()).arg(trackUsage);
       bool rslt = sql->executeCommand(txt);
       if(rslt)
       {
-       if(!sql->deleteSegment(this->si.segmentId()))
+       if(!sql->deleteSegment(this->_sd->segmentId()))
         return;
       }
 //      SegmentData sd = SegmentData(siDup);
@@ -465,23 +470,23 @@ void EditSegmentDialog::On_btnSave_clicked()
   }
 
   sql->beginTransaction("updateSegment");
-  if(!sql->updateSegment(&si))
+  if(!sql->updateSegment(_sd))
   {
    sql->rollbackTransaction("updateSegment");
-   ui->lblHelp->setText(tr("update segment %1 failed").arg(si.segmentId()));
+   ui->lblHelp->setText(tr("update segment %1 failed").arg(_sd->segmentId()));
    return;
   }
   QString oneWay;
   QString trackUsage;
-  QList<SegmentData*> routeList = sql->getRouteSegmentsBySegment(si.segmentId());
+  QList<SegmentData*> routeList = sql->getRouteSegmentsBySegment(_sd->segmentId());
   foreach (SegmentData* sd, routeList)
   {
     SegmentData sd1 = SegmentData(*sd);
-    sd1.setSegmentId(si.segmentId());
-    sd1.setTracks(si.tracks());
+    sd1.setSegmentId(_sd->segmentId());
+    sd1.setTracks(_sd->tracks());
     if(sd1.oneWay() == "Y" )
     {
-     if(si.direction().at(0) == sd1.direction().at(0))
+     if(_sd->direction().at(0) == sd1.direction().at(0))
       sd1.setTrackUsage("R");
      else
       sd1.setTrackUsage("L");
@@ -512,11 +517,11 @@ void EditSegmentDialog::On_btnSave_clicked()
       foreach (SegmentData* sd, routeList)
       {
         SegmentData sd1 = SegmentData(*sd);
-        sd1.setSegmentId(si.segmentId());
-        sd1.setTracks(si.tracks());
+        sd1.setSegmentId(_sd->segmentId());
+        sd1.setTracks(_sd->tracks());
         if(sd1.oneWay() == "Y" )
         {
-         if(si.direction().at(0) == sd1.direction().at(0))
+         if(_sd->direction().at(0) == sd1.direction().at(0))
           sd1.setTrackUsage("R");
          else
           sd1.setTrackUsage("L");
@@ -557,7 +562,7 @@ void EditSegmentDialog::On_btnSave_clicked()
 
    sql->commitTransaction("updateSegment");
 
-   m_bridge->processScript("isSegmentDisplayed", QString("%1").arg(si.segmentId()));
+   m_bridge->processScript("isSegmentDisplayed", QString("%1").arg(_sd->segmentId()));
    while(!m_bridge->isResultReceived())
    {qApp->processEvents();}
 //   if (m_segmentStatus == "Y" && !bSegmentDisplayed)

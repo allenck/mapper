@@ -5,7 +5,7 @@
 #include "configuration.h"
 #include "dialoghtmledit.h"
 #include "qdir.h"
-#include "qmainwindow.h"
+#include "QMainWindow"
 #include "qwidgetaction.h"
 #include <QTableView>
 #include <QMenu>
@@ -14,13 +14,13 @@
 #include <QStack>
 
 namespace Ui {
-class NewQueryDialog;
+class QueryDialog;
 }
 
 class QueryEditModel;
 class FindReplaceWidget;
 class QComboBox;
-class QueryDialog : public QMainWindow
+class QueryDialog : public QDialog
 {
  Q_OBJECT
     
@@ -39,7 +39,7 @@ public slots:
 void executeQuery(QString commandText);
 
 private:
- Ui::NewQueryDialog *ui;
+ Ui::QueryDialog *ui;
  Configuration* config;
  QString currQueryFilename;
  //QSqlDatabase db;

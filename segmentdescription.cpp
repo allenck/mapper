@@ -1,4 +1,5 @@
 #include "segmentdescription.h"
+#include "segmentselectionwidget.h"
 
 /*static*/ QList<QPair<QString,QString>> SegmentDescription::abbreviations = QList<QPair<QString,QString>>();
 
@@ -245,7 +246,22 @@ bool SegmentDescription::isValidFormat(QString str)
     if(!(str.contains(",") || str.contains(" - ")|| str.contains(" to ") || str.contains(" zur ")
           || str.contains("&") /*|| !hasAbbreviations(str)*/))
         return true;
-    return !tokenize(str).isEmpty();
+    QStringList sl = tokenize(str);
+    if(sl.isEmpty())
+        return false;
+    if(!(SegmentSelectionWidget::streets()->contains(sl.at(0))))
+        SegmentSelectionWidget::streets()->append(sl.at(0));
+    if(sl.count()> 0)
+    {
+        if(!(SegmentSelectionWidget::streets()->contains(sl.at(1))))
+            SegmentSelectionWidget::streets()->append(sl.at(1));
+    }
+    if(sl.count()> 1)
+    {
+        if(!(SegmentSelectionWidget::streets()->contains(sl.at(2))))
+            SegmentSelectionWidget::streets()->append(sl.at(2));
+    }
+    return true;
 }
 
 QStringList SegmentDescription::tokenize(QString descr)

@@ -880,8 +880,8 @@ void RouteView::editSegment()
  QModelIndexList indexes = model->selectedIndexes();
  qint32 segmentId = indexes.at(RouteViewTableModel::SEGMENTID).data().toInt();
  SegmentData* sd = sourceModel->getList().at(proxymodel->mapToSource(indexes.at(RouteViewTableModel::SEGMENTID)).row());
- SegmentInfo si = SQL::instance()->getSegmentInfo(segmentId);
- EditSegmentDialog* dlg = new EditSegmentDialog(si);
+ //SegmentInfo si = SQL::instance()->getSegmentInfo(segmentId);
+ EditSegmentDialog* dlg = new EditSegmentDialog(sd);
  if(dlg->exec() == QDialog::Accepted)
   MainWindow::instance()->refreshRoutes();
 }

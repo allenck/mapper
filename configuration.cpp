@@ -291,7 +291,7 @@ void Configuration::saveSettings2()
         settings->setValue("userMap", c->bUserMap);
         settings->setValue("bounds", c->bounds().toString());
         settings->setValue("currOverlay", c->curOverlayId);
-
+        settings->setValue("zeroLeadingRouteNumbers", c->bZeroLeadingRouteNumbers);
         //settings->setValue("selectedCompanies",SQL::instance()->list2String(c->selectedCompaniesList));
         settings->setValue("displayRoutesForGroup", c->bDisplayRoutesForSelectedCompanies);
         // QString abbreviationsStr;
@@ -303,7 +303,7 @@ void Configuration::saveSettings2()
         settings->remove("abbreviations");
         settings->setValue("displayMapInBrowser",c->bDisplayMapInBrowser);
         settings->setValue("mapSource",c->mapSource);
-
+        settings->setValue("stationType", c->stationType);
         //settings.setValue("connection",c->curConnectionId);
         //settings->beginWriteArray("connections");
         settings->beginGroup("connections");
@@ -983,6 +983,8 @@ void Configuration::getSettings2()
         settings.beginGroup(city);
         City* nc = new City();
         nc->setId(settings.value("id").toInt());
+        if(nc->id() == currentCityId)
+            currCity = nc;
         nc->setName(settings.value("name").toString());
         LatLng pt;
         pt.setLat(settings.value("lat",35).toDouble());
@@ -1027,6 +1029,7 @@ void Configuration::getSettings2()
         nc->mapSource = settings.value("mapSource", mapSource).toInt();
         remove("selectedCompanies");
         nc->bDisplayRoutesForSelectedCompanies = settings.value("displayRoutesForGroup",!nc->selectedCompaniesList.isEmpty()).toBool();
+        nc->bZeroLeadingRouteNumbers = settings.value("zeroLeadingRouteNumbers",true).toBool();
         // QString abbreviationsStr = settings.value("abbreviations").toString();
         // QStringList list =  abbreviationsStr.split(",");
         // nc->abbreviationsList.clear();
@@ -1037,7 +1040,7 @@ void Configuration::getSettings2()
         //     QStringList values = aPair.split(":");
         //     nc->abbreviationsList.append(QPair<QString, QString>(values.at(0),values.at(1)));
         // }
-
+        nc->stationType = settings.value("stationType","old").toString();
         nc->setConnectionUniqueId(QUuid::fromString(settings.value("currConnectionUuid").toString()));
         // add city to various maps;
         cityMap.insert(nc->name(),nc);
@@ -1271,10 +1274,12 @@ void Configuration::getSettings2()
     //settings.beginGroup("General");
     qDebug() << settings.group();
 
-    currentCityId = settings.value("currCity",0).toInt();
+    //currentCityId = settings.value("currCity",0).toInt();
     if(currentCityId < 0 || currentCityId >= cityList().count())
         currentCityId = 0;
-    currCity = cityMap.values().at(currentCityId);
+    //currCity = cityMap.values().at(currentCityId);
+    if(currCity == nullptr)
+        currCity = cityMap.values().at(0);
     if(currCity->curConnectionId < 0 && currCity->connections.size() == 1)
         currCity->curConnectionId =0;
     currConnection =   currCity->connections.at(currCity->curConnectionId);

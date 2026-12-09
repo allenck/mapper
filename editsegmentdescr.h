@@ -4,7 +4,25 @@
 #include <QLineEdit>
 #include <QObject>
 #include <functional>
+#include <qcompleter.h>
+#include <QListWidget>
 
+class EditSegmentDescr;
+class ListWidget : public QListWidget
+{
+    Q_OBJECT
+public:
+    ListWidget(QString prefix, QWidget *parent =0);
+    ~ListWidget(){}
+private:
+    QString _prefix;
+    EditSegmentDescr* myParent;
+private slots:
+    void onitemClicked(QListWidgetItem* item);
+
+};
+
+class QListWidget;
 class SegmentInfo;
 class SQL;
 class SegmentDescription;
@@ -20,6 +38,8 @@ public:
     QString streetName();
     SegmentDescription* segmentDescription(){return sd;}
     void setContextMenu(QList<QAction*> list);
+    void configure();
+    void clear();
 
 private:
     QColor defaultBgColor;
@@ -29,6 +49,14 @@ private:
     int m_segmentId;
     SegmentDescription* sd = nullptr;
     QList<QAction*> addMenu;
+    QStringList abbrevList;
+    void keyPressEvent(QKeyEvent *e) override;
+    int currField = 0;
+    QListWidget* listWidget = nullptr;
+    void focusInEvent(QFocusEvent *e) override;
+    void completeEntry();
+    QString _prefix;
+    int _pos = -1;
 
 public slots:
     void on_editingFinished();

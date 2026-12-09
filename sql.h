@@ -69,7 +69,7 @@ public:
     SegmentInfo getSegmentIdForDescription(QString);
     QList<SegmentData *> getRouteSegmentsInOrder(qint32 route, QString name, int companyKey, QDate date);
     QList<SegmentData*> getRouteSegmentsForDate(QDate date, int companyKey);
-    QList<RouteInfo> getRoutes(qint32 segmentid, QString date );
+    QList<RouteInfo *> getRoutes(qint32 segmentid, QDate date );
 //    Q_DECL_DEPRECATED QList<LatLng>  GetSegmentPoints(qint32 SegmentId);
     bool canConnect(SegmentData sd1, QString matchedTo, SegmentData sd2);
     qint32 sequenceRouteSegments(qint32 segmentId, QList<SegmentData*> segmentList,
@@ -88,7 +88,7 @@ public:
     LatLng getPointOnSegment(qint32 pt, qint32 segmentId);
     QList<StationInfo> getStationAtPoint(LatLng pt);
     bool updateStation(qint32 stationKey, qint32 infoKey);
-    bool updateStation(StationInfo sti);
+    bool updateStation(StationInfo *sti);
     QString displayDbInfo(QSqlDatabase db);
     QT_DEPRECATED QString getSegmentOneWay(qint32 SegmentId);
     bool doesSegmentExist(QString descr, QString oneWay, QString location = "");
@@ -195,7 +195,7 @@ public:
     bool addRouteComment(RouteComments rc);
     bool updateComment(qint32 infoKey, QString comments, QString tags = "", QList<int> table = QList<int>());
     bool deleteComment(qint32 infoKey);
-    qint32 addStation(StationInfo sti);
+    bool addStation(StationInfo *sti);
     bool deleteStation(qint32 stationKey);
     QList<StationInfo> getStations();
     QList<StationInfo> getStationsLikeName(QString);
@@ -294,7 +294,7 @@ public:
     qint32 addRouteName(RouteInfo ri, bool *bAlreadyExists, QSqlDatabase db = QSqlDatabase::database(SQL::_connectionName));
     RouteInfo getRouteName(int routeId);
     int getRouteId(QString routeName);
-    bool updateRouteName(RouteInfo ri);
+    bool updateRouteName(RouteInfo *ri);
     bool insertRouteName(RouteInfo ri);
     bool updateIdentitySequence(QString table, QString column);
     bool processStream(QTextStream* in, QSqlDatabase db);

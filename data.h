@@ -121,17 +121,26 @@ class StationInfo
         StationInfo(const StationInfo&);
         QStringList routes;
         QString stationName;
-        QString stationSuffix; // if multiple stops exist at say the intersection of two lines, each stop can be identified with a suffix code.
-        double latitude;       // latitude of the station
-        double longitude;      // longitude of the station.
-        qint32 stationKey;
-        qint32 infoKey;        // key to the comments table containing descritptive text for the station.
+        //QString stationSuffix; // if multiple stops exist at say the intersection of two lines, each stop can be identified with a suffix code.
+        double latitude =0;       // latitude of the station
+        double longitude =0;      // longitude of the station.
+        qint32 stationKey = -1;
+        qint32 infoKey =0;        // key to the comments table containing descritptive text for the station.
         QDate startDate;
         QDate endDate;
-        RouteType routeType;
+        RouteType routeType =Surface;
         QString markerType;
         int segmentId = -1;
         QStringList segments; // list of segments
+        void setBoardingPoints(QString);
+        QString boardingPointsToString();
+        void addBoardingPoint(LatLng latLng) {_boardingPoints.append(latLng);}
+        void updateBoardingPoint(int pt, LatLng latLng){_boardingPoints.replace(pt,latLng);}
+        QList<LatLng>* boardingPoints(){return &_boardingPoints;}
+        void deleteBoardingPoint(int pt){_boardingPoints.removeAt(pt);}
+    private:
+        QList<LatLng> _boardingPoints;
+        friend class SQL;
 };
 
 class CompanyData

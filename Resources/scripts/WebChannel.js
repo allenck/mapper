@@ -17,14 +17,14 @@ var socket = new WebSocket(baseUrl);
 socket.onclose = function()
 {
  console.error("web channel closed");
-   if(!runInBrowser())
+   if(!webViewBridge.runInBrowser)
      alert("connection to application has been closed. ");
     //closeWindow();
 };
 socket.onerror = function(error)
 {
  console.error("web channel error: " + error);
-  if(!runInBrowser())
+  if(!webViewBridge.runInBrowser)
     alert("connection to application has been closed. ");
 };
 socket.onopen = function()
