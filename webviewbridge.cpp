@@ -132,6 +132,8 @@ void WebViewBridge::setBounds(const QJsonValue &bounds )
 
 void WebViewBridge::setAddMode(const int mode)
 {
+    if(mode > 2)
+        qCritical() <<"invalid addMode " << mode;
     if(_addMode != mode)
     {
         _addMode = mode;
@@ -475,14 +477,14 @@ void WebViewBridge::movePointX(qint32 segmentId, qint32 i, double lat, double lo
     //m_parent->movePoint(segmentId, i, lat, lng);
 }
 
-void WebViewBridge::moveBPoint(qint32 stationId, qint32 i, double lat, double lng)
+void WebViewBridge::moveBPoint(qint32 stationId, qint32 i, double lat, double lng,int segmentId)
 {
-    emit moveBPointSignal(stationId, i, lat, lng);
+    emit moveBPointSignal(stationId, i, LatLng(lat, lng), segmentId);
 }
 
-void WebViewBridge::bPClicked(qint32 stationId, qint32 index)
+void WebViewBridge::bPClicked(qint32 stationId, qint32 index, int segmentId)
 {
-    emit bPClickedSignal(stationId, index);
+    emit bPClickedSignal(stationId, index, segmentId);
 }
 
 void WebViewBridge::insertPoint(int SegmentId, qint32 i, double newLat, double newLon)

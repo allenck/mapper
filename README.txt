@@ -1,3 +1,6 @@
+**Recent Changes December 2026 VERSION=1.3.1
+1. add Station wizard and new station format
+
 **Recent Changes November 2026 VERSION=1.3.0
 1. Save versionString in parameters.
 2. Add style selection and custom stylesheet.

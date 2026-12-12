@@ -3,6 +3,7 @@
 .dump
 .output stdout
 select "berlinerstrassenbahn backed up!";
+
 .open cincinnati.sqlite3
 .output cincinnati_dump.sql
 .dump
@@ -32,4 +33,10 @@ select "louisville backed up!";
 .dump
 .output stdout
 select "StLouis backed up!";
+
+.open prague.sqlite3
+.output prague_dump.sql
+.dump
+.output stdout
+select "prague backed up!";
 .exit

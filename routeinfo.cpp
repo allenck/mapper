@@ -1,6 +1,7 @@
 #include "routeinfo.h"
 #include "data.h"
 #include "myapplication.h"
+#include "stationinfo.h"
 #ifndef ROUTENAMEWIDGETPLUGIN
 #include "segmentdata.h"
 #endif

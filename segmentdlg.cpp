@@ -813,6 +813,8 @@ void SegmentDlg::btnOK_Click()  // SLOT
  // Do the table update
  setCursor(Qt::WaitCursor);
 
+ bool b = sql->verifyNoTransaction();
+
  if (_segmentId < 0)
  {
   newName = ui->txtNewName->text();
@@ -871,6 +873,9 @@ void SegmentDlg::btnOK_Click()  // SLOT
    ui->cbLocation->addItems(_locations);
    ui->cbLocation->setCurrentText(saveLoc);
   }
+  WebViewBridge::instance()->processScript("addModeOn", QString::number(_newSegmentId));
+  //m_bAddMode = true;
+
  }
  else
  {

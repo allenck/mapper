@@ -297,6 +297,15 @@ MainWindow::MainWindow(int argc, char * argv[], QWidget *parent) :  QMainWindow(
   connect(m_bridge, &WebViewBridge::on_connection_closed, this, [=]{
       qDebug() << "WebViewBridge connection closed.";
   });
+  connect(m_bridge, &WebViewBridge::addModeChanged, this, [=]{
+      int newAddMode = m_bridge->currAddMode();
+      qDebug() << "addMode change. " << m_bAddMode<< "->" << newAddMode;
+
+      if(!sql->currentTransaction.isEmpty())
+            SQL::instance()->executeCommand("commit");
+        m_bAddMode = newAddMode;
+  });
+
   streetView = new StreetView(this);
 
   // setup routeDlg
@@ -528,6 +537,9 @@ MainWindow::MainWindow(int argc, char * argv[], QWidget *parent) :  QMainWindow(
       {
           config->addCity(newCity);
       }
+  });
+  connect(stationWizard, &StationWizard::stationAdded,this, [=](StationInfo sti){
+      stationList.append(sti);
   });
 
   if(config->currCity->city_overlayMap->count()> 0)
@@ -1470,6 +1482,7 @@ void MainWindow::createActions()
  addSegmentToRouteAct->setStatusTip(tr("Add segment to current route"));
  connect(addSegmentToRouteAct, &QAction::triggered, [=]{
 //     int ix = ui->cbSegments->currentIndex();
+     sql->verifyNoTransaction();
      SegmentData *sd = new SegmentData(ui->segmentSelectionWidget->segmentSelected());
      sd->setRoute(_ri.route());
      sd->setAlphaRoute(_ri.alphaRoute());
@@ -2058,27 +2071,27 @@ void MainWindow::createMenus()
     saveSettingsAct->setStatusTip(tr("save current selections an settings."));
     fileMenu->addAction(saveSettingsAct);
     connect(saveSettingsAct, &QAction::triggered, [=]{
-     QSettings settings;
-     //settingsDb settings;
+         QSettings settings;
+         //settingsDb settings;
 
-     m_bridge->processScript("getCurrBounds");
-     settings.setValue("geometry", saveGeometry());
-     settings.setValue("windowState", saveState());
-     settings.setValue("splitter", ui->splitter->saveState());
-     config->currCity->center = LatLng(m_latitude, m_longitude);
-     config->currCity->zoom = m_zoom;
-     config->currCity->mapType = m_mapType;
-     config->currCity->mapId = m_mapid;
-     config->currCity->bNoPanOpt = ui->chkNoPan->isChecked();
-     config->currCity->lastRoute = m_routeNbr;
-     config->currCity->lastRouteName = m_routeName;
-     config->currCity->lastRouteEndDate = m_currRouteEndDate;
-     config->currCity->bDisplayStationMarkers = bDisplayStationMarkers;
-     config->currCity->bDisplayTerminalMarkers = bDisplayTerminalMarkers;
-     config->currCity->bDisplayRouteComments = bDisplayRouteComments;
-     config->currCity->bShowOverlay = ui->chkShowOverlay->isChecked();
-     config->currCity->companyKey = ui->cbCompany->currentData().toInt();
-     config->saveSettings();
+         m_bridge->processScript("getCurrBounds");
+         settings.setValue("geometry", saveGeometry());
+         settings.setValue("windowState", saveState());
+         settings.setValue("splitter", ui->splitter->saveState());
+         config->currCity->center = LatLng(m_latitude, m_longitude);
+         config->currCity->zoom = m_zoom;
+         config->currCity->mapType = m_mapType;
+         config->currCity->mapId = m_mapid;
+         config->currCity->bNoPanOpt = ui->chkNoPan->isChecked();
+         config->currCity->lastRoute = m_routeNbr;
+         config->currCity->lastRouteName = m_routeName;
+         config->currCity->lastRouteEndDate = m_currRouteEndDate;
+         config->currCity->bDisplayStationMarkers = bDisplayStationMarkers;
+         config->currCity->bDisplayTerminalMarkers = bDisplayTerminalMarkers;
+         config->currCity->bDisplayRouteComments = bDisplayRouteComments;
+         config->currCity->bShowOverlay = ui->chkShowOverlay->isChecked();
+         config->currCity->companyKey = ui->cbCompany->currentData().toInt();
+         config->saveSettings();
     });
 
     QAction* preferencesAct = new QAction(tr("Preferences"),this);
@@ -2257,7 +2270,7 @@ void MainWindow::createMenus()
       grp->addAction(act);
       act = new QAction(tr("MapQuest"),this);
       act->setCheckable(true);
-      act->setData(1);
+      act->setData(2);
       if(config->mapSource == config->MAPQUEST)
           act->setChecked(true);
       mapSourceMenu->addAction(act);
@@ -3116,69 +3129,59 @@ default:
   }
  }
 
- m_bridge->executeScript("removeStationMarkers", "");
- QList<StationInfo> stationList;
- if(bDisplayStationMarkers)
- {
-  //QList<StationInfo> stationList = sql->getStations(m_alphaRoute, QDate::fromString(m_currRouteEndDate, _dtFormat));
-  // QMap<int,StationInfo> stationMap;
-  // for(SegmentData* sd : segmentDataList)
-  // {
-  //  QList<StationInfo> sList = sql->getStationsOnSegment(sd->segmentId());
-  //  for(StationInfo sti : sList)
-  //  {
-  //   if(sti.routeType != sd->routeType())
-  //   {
-  //       sti.routeType = sd->routeType();
-  //       sql->updateStation(sti);
-  //   }
-  //   if(sti.routes.at(0).isEmpty()||sti.routes.at(0) == " ")
-  //   {
-  //       sti.routes.removeAt(0);
-  //       sql->updateStation(sti);
-  //   }
-  //   if(!sti.routes.contains(m_alphaRoute))
-  //   {
-  //       sti.routes.append(m_alphaRoute);
-  //       sql->updateStation(sti);
-  //   }
-  //   if(sti.endDate < _rd.startDate() || sti.startDate> _rd.endDate())
-  //    continue;
-  //   stationMap.insert(sti.stationKey, sti);
-  //  }
-      stationList = getStations(segmentDataList);
-  //}
-  if (!stationList.isEmpty())
-  {
-   //foreach (stationInfo sti in stationList)
-   for(int i=stationList.count()-1; i >= 0; i --)
-   {
-    StationInfo sti= stationList.at(i);
-    // if(isStationOnSegment(&sti,segmentDataList))
-    //  stationList.removeAt(i);
-    if(sti.markerType == "")
-     sti.markerType= markerType;
-    QString str = sti.stationName;
-    if (sti.infoKey > 0)
+    m_bridge->executeScript("removeStationMarkers", "");
+    if(bDisplayStationMarkers)
     {
-     CommentInfo ci = sql->getComments(sti.infoKey);
-     //str = ci.comments;
+        if(config->currCity->stationType == "BP")
+            stationList = sql->getStations(ri->alphaRoute(),ri->startDate());
+        else
+            stationList = getStations(segmentDataList);
 
-     objArray.clear();
-     objArray << sti.latitude << sti.longitude << (bDisplayStationMarkers?true:false) << sti.segmentId << sti.stationName << sti.stationKey << sti.infoKey << ci.comments << sti.markerType;
-     }
-     else
-     {
-      objArray.clear();
-      objArray << sti.latitude << sti.longitude << (bDisplayStationMarkers?true:false) << sti.segmentId << sti.stationName << sti.stationKey << sti.infoKey << sti.stationName << sti.markerType;
-     }
-    m_bridge->processScript("addStationMarker", objArray);
+        if (!stationList.isEmpty())
+        {
+            //foreach (stationInfo sti in stationList)
+            for(int i=stationList.count()-1; i >= 0; i --)
+            {
+                StationInfo sti= stationList.at(i);
+                // if(isStationOnSegment(&sti,segmentDataList))
+                //  stationList.removeAt(i);
+                if(sti.markerType == "")
+                    sti.markerType= markerType;
+                QString str = sti.stationName;
+                if(config->currCity->stationType == "BP")
+                {
+                    objArray.clear();
+                    objArray << sti.stationKey << sti.stationName << sti.boardingPoints()->count();
+                    for(QPair<int, LatLng> pair : *sti.boardingPoints())
+                    {
+                        objArray << pair.second.lat() << pair.second.lon() <<  pair.first ; // segmentId and draggable
+                    }
+                    m_bridge->processScript("displayStation", objArray);
 
-    }
+                }
+                else
+                {
+                    if (sti.infoKey > 0)
+                    {
+                        CommentInfo ci = sql->getComments(sti.infoKey);
+                        //str = ci.comments;
 
-    stationView->showStations(stationList);
-   }
-  } // if(bDisplayStationMarkers)
+                        objArray.clear();
+                        objArray << sti.latitude << sti.longitude << (bDisplayStationMarkers?true:false) << sti.segmentId << sti.stationName << sti.stationKey << sti.infoKey << ci.comments << sti.markerType;
+                    }
+                    else
+                    {
+                        objArray.clear();
+                        objArray << sti.latitude << sti.longitude << (bDisplayStationMarkers?true:false) << sti.segmentId << sti.stationName << sti.stationKey << sti.infoKey << sti.stationName << sti.markerType;
+                    }
+                    m_bridge->processScript("addStationMarker", objArray);
+                }
+            }
+        }
+
+        stationView->showStations(stationList);
+
+    } // if(bDisplayStationMarkers)
 
   if(!ui->chkNoPan->checkState() && bBoundsValid)
   {
@@ -3562,14 +3565,14 @@ QList<StationInfo> MainWindow::getStations(QList<SegmentData*> rsList)
                 sti.routeType = sd->routeType();
                 sql->updateStation(&sti);
             }
-            if(sti.routes.at(0).isEmpty()||sti.routes.at(0) == " ")
+            // if(sti.routes().at(0).isEmpty()||sti.routes().at(0) == " ")
+            // {
+            //     sti.removeRouteAt(0);
+            //     sql->updateStation(&sti);
+            // }
+            if(!sti.routes().contains(m_alphaRoute))
             {
-                sti.routes.removeAt(0);
-                sql->updateStation(&sti);
-            }
-            if(!sti.routes.contains(m_alphaRoute))
-            {
-                sti.routes.append(m_alphaRoute);
+                sti.addRoute(m_alphaRoute);
                 sql->updateStation(&sti);
             }
             if(sti.endDate < _ri.startDate() || sti.startDate> _ri.endDate())
@@ -4376,9 +4379,7 @@ void MainWindow::cbSegmentsSelectedValueChanged(SegmentInfo si)
     //webBrowser1.Document.InvokeScript("addModeOn");
     if(si.startLat() == 0)
     {
-        QVariantList objArray;
-        objArray << 1<< m_segmentId;
-        m_bridge->processScript("addModeOn", objArray);
+        m_bridge->processScript("addModeOn", QString::number(m_segmentId));
         //m_bridge->setAddPointMode(1);
         m_bAddMode = true;
      //return;
@@ -4386,10 +4387,8 @@ void MainWindow::cbSegmentsSelectedValueChanged(SegmentInfo si)
     if(ui->chkAddPt->isChecked())
     {
      //m_bridge->processScript("addModeOn", QString::number(m_segmentId));
-        QVariantList objArray;
-        objArray << 1<< m_segmentId;
-        m_bridge->processScript("addModeOn", objArray);
-        m_bAddMode = true;
+        m_bridge->processScript("addModeOn", QString::number(m_segmentId));
+        //m_bAddMode = true;
     }
     addPointModeAct->setChecked(ui->chkAddPt->isChecked());
     if(!ui->chkNoPan->isChecked())
@@ -5559,9 +5558,7 @@ void MainWindow::addModeToggled(bool isChecked)
         m_bridge->processScript("addModeOff");
     else
     {
-        QVariantList objArray;
-        objArray << 1<< m_segmentId;
-        m_bridge->processScript("addModeOn", objArray);
+        m_bridge->processScript("addModeOn", QString::number(m_segmentId));
         m_bAddMode = true;
     }
 }
@@ -5571,7 +5568,11 @@ void MainWindow::displayStationMarkersToggeled(bool bChecked)
     bDisplayStationMarkers = bChecked;
     config->currCity->bDisplayStationMarkers = bChecked;
     //displayStationMarkersAct->setChecked(bDisplayStationMarkers);
-    m_bridge->processScript("displayStationMarkers", bChecked?"true":"false");
+    if(config->currCity->stationType != "BP")
+        m_bridge->processScript("displayStationMarkers", bChecked?"true":"false");
+    else
+        m_bridge->processScript("displayStations", bChecked?"true":"false");
+
 }
 
 void MainWindow::displayTerminalMarkersToggeled(bool bChecked)
@@ -5692,12 +5693,12 @@ void MainWindow::setStation(double lat, double lon, qint32 segmentId, qint32 ptI
 }
 void MainWindow::updateStation(qint32 stationKey, qint32 segmentId)
 {
-    StationInfo sti = sql->getStationInfo(stationKey);
+    StationInfo* sti = sql->getStationInfo(stationKey);
     //segmentInfo si = sql->getSegmentInfo(segmentId);
     CommentInfo ci =  CommentInfo();
     QVariantList objArray;
 
-    EditStation form(sti, this);
+    EditStation form(*sti, this);
     //form.setConfiguration(config);
     //form.setStationId(sti.stationKey);
  form.exec();
@@ -5708,53 +5709,67 @@ void MainWindow::moveStationMarker(qint32 stationKey, qint32 segmentId, double l
  if(sd.segmentId() < 0)
   qDebug() << tr("invalid segmentId=%1 stationKey=%2").arg(segmentId).arg(stationKey);
 
- StationInfo sti = sql->getStationInfo(stationKey);
- if(sti.segmentId != -1 && sti.segmentId != segmentId)
+ StationInfo* sti = sql->getStationInfo(stationKey);
+ if(sti->segmentId != -1 && sti->segmentId != segmentId)
  {
   // add another station with the same name but different segment.
-//  int stationKey = sql->addStation(sti.stationName,LatLng(sti.latitude, sti.longitude),segmentId,sd.startDate().toString(_dtFormat),
-//                                   sd.endDate().toString(_dtFormat),sti.geodb_loc_id, sti.infoKey,sd.routeType(),sti.markerType,sti.point);
-  CommentInfo ci = sql->getComments(sti.infoKey);
+//  int stationKey = sql->addStation(sti->stationName,LatLng(sti->latitude, sti->longitude),segmentId,sd.startDate().toString(_dtFormat),
+//                                   sd.endDate().toString(_dtFormat),sti->geodb_loc_id, sti->infoKey,sd.routeType(),sti->markerType,sti->point);
+  CommentInfo ci = sql->getComments(sti->infoKey);
 
   QVariantList objArray;
-  if(sti.markerType != "stlmetro")
-      qDebug() << "markerType " << sti.markerType;objArray.clear();
+  if(sti->markerType != "stlmetro")
+      qDebug() << "markerType " << sti->markerType;objArray.clear();
 
-  objArray << lat<< lon << (bDisplayStationMarkers?true:false)<<segmentId<<sti.stationName
-           <<stationKey<<sti.infoKey << (ci.comments.isEmpty()?sti.stationName:ci.comments)<<sti.markerType;
+  objArray << lat<< lon << (bDisplayStationMarkers?true:false)<<segmentId<<sti->stationName
+           <<stationKey<<sti->infoKey << (ci.comments.isEmpty()?sti->stationName:ci.comments)<<sti->markerType;
   m_bridge->processScript("addStationMarker",objArray);
   // the Javascript will call this function again with the new stationKey
-  stationView->changeStation("move", sti);
+  stationView->changeStation("move", *sti);
   return;
  }
- sti.segmentId = segmentId;
+ sti->segmentId = segmentId;
  LatLng latLng(lat, lon);
  if(latLng.isValid())
  {
 //     if(sti.geodb_loc_id > 0)
 //         sql->updateStation(sti.geodb_loc_id, stationKey,  LatLng(lat, lon));
 //     else
-         sti.latitude = lat;
-         sti.longitude = lon;
-         sql->updateStation(&sti);
+         sti->latitude = lat;
+         sti->longitude = lon;
+         sql->updateStation(sti);
     }
     sti = sql->getStationInfo(stationKey);
-    sti.latitude = lat;
-    sti.longitude = lon;
-    stationView->changeStation("move", sti);
+    sti->latitude = lat;
+    sti->longitude = lon;
+    stationView->changeStation("move", *sti);
 
-    QString str = sti.stationName;
+    QString str = sti->stationName;
     QString markerType = "default";
     QVariantList objArray;
 
     sti = sql->getStationInfo(stationKey); // get station's updated route info
-    CommentInfo ci = sql->getComments(sti.infoKey);
+    CommentInfo ci = sql->getComments(sti->infoKey);
     //str = ci.comments;
     m_bridge->processScript("removeStationMarker", QString("%1").arg(stationKey));
-    if(sti.markerType != "stlmetro")
-        qDebug() << "markerType " << sti.markerType;objArray.clear();
-    objArray << lat<< lon << (bDisplayStationMarkers?true:false)<<sti.segmentId<<sti.stationName<<stationKey<<sti.infoKey<<(ci.comments.isEmpty()?sti.stationName:ci.comments)<<sti.markerType;
-    m_bridge->processScript("addStationMarker",objArray);
+    if(sti->markerType != "BP")
+    {
+        if(sti->markerType != "stlmetro")
+            qDebug() << "markerType " << sti->markerType;objArray.clear();
+        objArray << lat<< lon << (bDisplayStationMarkers?true:false)<<sti->segmentId<<sti->stationName<<stationKey<<sti->infoKey
+                 <<(ci.comments.isEmpty()?sti->stationName:ci.comments)<<sti->markerType;
+        m_bridge->processScript("addStationMarker",objArray);
+    }
+    else
+    {
+        objArray << sti->stationKey << sti->stationName <<  sti->boardingPoints()->count() ;
+        for(int i = 0; i < sti->boardingPoints()->count(); i++)
+        {
+            QPair<int,LatLng> pair = sti->boardingPoints()->at(i);
+            objArray << pair.first << pair.second.lat() << pair.second.lon();
+             m_bridge->processScript("displayStation", objArray);
+        }
+    }
 }
 
 void MainWindow::moveRouteComment(int route, QString date, int commentKey, double latitude, double longitude, int companyKey)
@@ -6031,6 +6046,7 @@ void MainWindow::updateSegmentInfoDisplay(SegmentInfo si)
 
 void MainWindow::On_editSegment_triggered()
 {
+    sql->verifyNoTransaction();
  SegmentInfo si = sql->getSegmentInfo(m_segmentId);
  SegmentData* sd = sql->getSegmentData(m_routeNbr,m_segmentId,m_currRouteStartDate, m_currRouteEndDate);
 

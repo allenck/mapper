@@ -134,7 +134,7 @@ void EditSegmentDescr::setContextMenu(QList<QAction*> list)
 }
 
 void EditSegmentDescr::keyPressEvent(QKeyEvent *e)  {
-     if(e->key() == Qt::Key_Comma )
+     if(e->key() == Qt::Key_Comma || e->key() == Qt::Key_Underscore)
      {
          currField =1;
          QLineEdit::keyPressEvent(e);

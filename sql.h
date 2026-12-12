@@ -186,7 +186,7 @@ public:
     QList<StationInfo> getStations(QString alphaRoute, QDate date);
     QList<CommentInfo>* commentByText(QString htmlText);
     QList<CommentInfo>* getComments();
-    StationInfo getStationInfo(qint32 stationKey);
+    StationInfo *getStationInfo(qint32 stationKey);
     QList<StationInfo> getStationsOnSegment(qint32 segmentId);
     StationInfo getStationInfo(QString name);
     QT_DEPRECATED int addComment(QString comments, QString tags, QList<int> routesUsed);
@@ -308,6 +308,8 @@ public:
     bool validateJSON(QString s);
     QString connectionName() {return _connectionName;}
     void setConnectionName(QString connectionName){_connectionName = connectionName;}
+    bool verifyNoTransaction();
+
 
 signals:
     void details(QString);

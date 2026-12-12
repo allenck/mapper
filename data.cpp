@@ -41,48 +41,7 @@ RouteSeq::RouteSeq(const RouteSeq& o){
  _ri = o._ri;
  _lastUpdate = o._lastUpdate;
 }
-StationInfo::StationInfo(const StationInfo& o)
-{
- routes = o.routes;
- stationName =o.stationName;
- //stationSuffix = o.stationSuffix; // if multiple stops exist at say the intersection of two lines, each stop can be identified with a suffix code.
- latitude = o.latitude;       // latitude of the station
- longitude = o.longitude;      // longitude of the station.
- stationKey = o.stationKey;
- infoKey = o.infoKey;        // key to the comments table containing descritptive text for the station.
- startDate = o.startDate;
- endDate = o.endDate;
- routeType = o.routeType;
- markerType = o.markerType;
- segmentId = o.segmentId;
- segments = o.segments;
- _boardingPoints = o._boardingPoints;
-}
 
-void StationInfo::setBoardingPoints(QString in)
-{
-    _boardingPoints.clear();
-
-    QStringList sl = in.split(",");
-    if(sl.count() && (sl.count()%2 == 0))
-    {
-        for(int i=0; i < sl.count(); i+=2)
-        {
-            _boardingPoints.append(LatLng(sl.at(0).toDouble(),sl.at(1).toDouble()));
-        }
-    }
-}
-QString StationInfo::boardingPointsToString()
-{
-    QString result;
-    foreach(LatLng latLng , _boardingPoints)
-    {
-        result.append(latLng.str());
-        result.append(",");
-    }
-    result.chop(1);
-    return result;
-}
 
 
 StreetInfo::StreetInfo(const StreetInfo& o)

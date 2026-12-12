@@ -166,6 +166,7 @@ CREATE TABLE if not exists RouteComments (
 CREATE TABLE if not exists Stations (
   stationKey integer NOT NULL primary key AUTOINCREMENT,
   routes varchar(250) NOT NULL DEFAULT '',
+  jRouteList JSON,
   name varchar(75) NOT NULL,
   latitude decimal(15,13) NOT NULL DEFAULT 0.0,
   longitude decimal(15,13) NOT NULL DEFAULT 0.0,

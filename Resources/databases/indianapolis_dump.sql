@@ -3180,7 +3180,7 @@ INSERT INTO RouteComments VALUES(-1,'1927/01/01',31,-1,-1,0,0,'2023-11-29 05:23:
 INSERT INTO RouteComments VALUES(25,'1927/01/01',32,-1,-1,0,0,'2023-11-29 05:23:23');
 INSERT INTO RouteComments VALUES(22,'1907/01/01',36,1,-1,0,0,'2023-12-31T04:36:34.084Z');
 CREATE TABLE `Parameters` (           `key` integer NOT NULL primary key AUTOINCREMENT,           `lat` decimal(18,15) NOT NULL DEFAULT 0,           `lon` decimal(18,15) NOT NULL DEFAULT 0,           `title` varchar(50) NOT NULL DEFAULT '',           `city` varchar(50) NOT NULL DEFAULT '',           `minDate` date NOT NULL,           `maxDate` date NOT NULL,           `alphaRoutes` char(1) NOT NULL DEFAULT 'N',           `abbreviationsList` VARCHAR(200) NOT NULL DEFAULT '',           versionString text NOT NULL DEFAULT '1.0.13',           dateFormat TEXT NOT NULL DEFAULT 'yyyy/MM/dd',           `lastUpdate` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP);
-INSERT INTO Parameters VALUES(1,39.73210000000000264,-86.13700000000000045,'Indianapolis streetcars','Indianapolis, IN','','','N','','1.2.13','yyyy-MM-dd','2026-11-22 04:03:55');
+INSERT INTO Parameters VALUES(1,39.73210000000000264,-86.13700000000000045,'Indianapolis streetcars','Indianapolis, IN','','','N','','"1.3.1"','yyyy-MM-dd','2026-12-10 13:25:23');
 INSERT INTO sqlite_sequence VALUES('TractionTypes',5);
 INSERT INTO sqlite_sequence VALUES('AltRoute',1446820192);
 INSERT INTO sqlite_sequence VALUES('Companies',17);

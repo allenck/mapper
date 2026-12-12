@@ -2,6 +2,7 @@
 #define SEGMENTSELECTIONWIDGET_H
 
 #include "segmentinfo.h"
+#include "sql.h"
 #include <QWidget>
 #include <QButtonGroup>
 #include <qcombobox.h>

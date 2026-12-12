@@ -58,7 +58,7 @@ EditStation::EditStation(StationInfo sti, QWidget *parent) :
     _latLng = LatLng(sti.latitude,sti.longitude);
     ui->txtLatitude->setText( QString::number(sti.latitude,'g',8));
     ui->txtLongitude->setText(QString::number(sti.longitude,'g',8));
-    ui->txtRoutes->setText(_sti.routes.join(","));
+    ui->txtRoutes->setText(_sti.routes().join(" "));
     ui->cbIcons->setCurrentIndex(ui->cbIcons->findData(markerType));
     ui->dateStart->setDate(sti.startDate);
     ui->dateEnd->setDate(sti.endDate);
@@ -117,8 +117,8 @@ void EditStation::On_cbIcons_selectionChanged(int i)
 void EditStation::setStationId(qint32 value)
 {
  _stationKey = value;
- StationInfo sti = sql->getStationInfo(_stationKey);
- setStationId(sti);
+ StationInfo* sti = sql->getStationInfo(_stationKey);
+ setStationId(*sti);
 
 }
 void EditStation::setStationId(StationInfo sti)
@@ -275,8 +275,8 @@ void EditStation::btnOK_Click()
  }
  _stationName = ui->txtStationName->text();
  _sti.stationName = ui->txtStationName->text();
- _sti.routes = ui->txtRoutes->text().split(",");
- if(_sti.routes.isEmpty())
+ _sti.setRoutes(ui->txtRoutes->text().split(" "));
+ if(_sti.routes().isEmpty())
  {
   ui->lblErrorText->setText(tr("Routes cannot be blank!"));
   QApplication::beep();
@@ -438,7 +438,7 @@ void EditStation::txtStationName_Leave()
    ui->txtLatitude->setText(QString::number(sti.latitude,'g',8));
    _sti.longitude = sti.longitude;
    ui->txtLongitude->setText(QString::number(sti.longitude,'g',8));
-   ui->txtRoutes->setText(_sti.routes.join(","));
+   ui->txtRoutes->setText(_sti.routes().join(","));
    ui->cbIcons->setCurrentIndex(ui->cbIcons->findData(sti.markerType));
    sql->updateStation(&sti);
    _stationKey = sti.stationKey;

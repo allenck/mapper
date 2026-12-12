@@ -220,7 +220,7 @@ void RouteNameWidget::txtRouteNbr_Leave()
 //        dateEnd.MaxDate = parms.maxDate;
 //        dateEnd.MinDate = parms.minDate;
     }
-    if (_rd->route() > 0 && _routeNbr == _rd->route())
+    if (_rd && _rd->route() > 0 && _routeNbr == _rd->route())
     {
         //ui->cbRouteName->setCurrentIndex(0);
         for(int i=0; i < _routeNamesList.count(); i++)

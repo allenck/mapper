@@ -3,7 +3,7 @@
 
 #include <QDialog>
 #include "configuration.h"
-#include "data.h"
+#include "stationinfo.h"
 #include "sql.h"
 
 namespace Ui {

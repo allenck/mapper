@@ -13,6 +13,7 @@
 #include <QRadioButton>
 #include <QtSql>
 #include <QUrl>
+#include "stationinfo.h"
 #include "streetstablemodel.h"
 #include "mymessagebox.h"
 
@@ -141,6 +142,8 @@ int SQL::sqlErrorMessage(QSqlQuery query, QMessageBox::StandardButtons buttons)
 /// <param name="name"></param>
 void SQL::beginTransaction (QString name,QSqlDatabase db)
 {
+ if(name.isEmpty())
+     throw IllegalArgumentException(tr("Begin transaction needs a name!"));
  if(!currentTransaction.isEmpty())
  {
   qDebug() << "Warning! Begin transaction ignored for '" + name + "'; transaction '" + currentTransaction + "' is already active";
@@ -3383,9 +3386,9 @@ bool SQL::updateSegment(qint32 SegmentId)
  return ret;
 }
 
-StationInfo SQL::getStationInfo(qint32 stationKey)
+StationInfo* SQL::getStationInfo(qint32 stationKey)
 {
- StationInfo sti = StationInfo();
+ StationInfo* sti = new StationInfo();
  QSqlDatabase db = QSqlDatabase::database(SQL::_connectionName);
  if(!dbOpen(db))
      throw Exception(tr("database not open: %1").arg(__LINE__));
@@ -3393,7 +3396,7 @@ StationInfo SQL::getStationInfo(qint32 stationKey)
 
  QString commandText = "SELECT stationKey, a.name, latitude, longitude, "
                        " startDate, endDate, routes, markerType, segmentId,"
-                       " infoKey, segments, routeType, boardingPoints"
+                       " infoKey, segments, routeType, boardingPoints, jRouteList"
                        " from Stations a "
                        " where stationKey = " + QString("%1").arg(stationKey);
  QSqlQuery query = QSqlQuery(db);
@@ -3412,19 +3415,21 @@ StationInfo SQL::getStationInfo(qint32 stationKey)
  }
  while (query.next())
  {
-  sti.stationKey = query.value(0).toInt();
-  sti.stationName = query.value(1).toString();
-  sti.latitude = query.value(2).toDouble();
-  sti.longitude = query.value(3).toDouble();
-  sti.startDate = query.value(4).toDate();
-  sti.endDate = query.value(5).toDate();
-  sti.routes = query.value(6).toString().split(",");
-  sti.markerType = query.value(7).toString();
-  sti.segmentId = query.value(8).toInt();
-  sti.infoKey = query.value(9).toInt();
-  sti.segments = query.value(10).toString().split(",");
-  sti.routeType = (RouteType)query.value(11).toInt();
-  sti.setBoardingPoints(query.value(12).toString());
+  sti->stationKey = query.value(0).toInt();
+  sti->stationName = query.value(1).toString();
+  sti->latitude = query.value(2).toDouble();
+  sti->longitude = query.value(3).toDouble();
+  sti->startDate = query.value(4).toDate();
+  sti->endDate = query.value(5).toDate();
+  sti->_routes = query.value(6).toString().split(",");
+  sti->markerType = query.value(7).toString();
+  sti->segmentId = query.value(8).toInt();
+  sti->infoKey = query.value(9).toInt();
+  sti->segments = query.value(10).toString().split(",");
+  sti->routeType = (RouteType)query.value(11).toInt();
+  sti->setBoardingPoints(query.value(12).toString());
+  sti->jRoutesListString = query.value(13).toString();
+  sti->populateARoutes(sti->jRoutesListString);
  }
  return sti;
 }
@@ -3465,7 +3470,7 @@ StationInfo SQL::getStationInfo(QString name)
 
  QString commandText = "SELECT stationKey, a.name, latitude, longitude,"
                        " startDate, endDate, segmentId, MarkerType, routes,"
-                       " infoKey, segments, routeType "
+                       " infoKey, segments, routeType, jRouteList "
                        "from Stations a where a.name = '" + name + "'";
  QSqlQuery query = QSqlQuery(db);
  bool bQuery = query.exec(commandText);
@@ -3491,10 +3496,12 @@ StationInfo SQL::getStationInfo(QString name)
   sti.endDate = query.value(5).toDate();
   sti.segmentId = query.value(6).toInt();
   sti.markerType = query.value(7).toString();
-  sti.routes = query.value(8).toString().split(",");
+  sti._routes = query.value(8).toString().split(",");
   sti.infoKey = query.value(9).toInt();
   sti.segments = query.value(10).toString().split(",");
   sti.routeType = (RouteType)query.value(11).toInt();
+  sti.jRoutesListString = query.value(12).toString();
+  sti.populateARoutes(sti.jRoutesListString);
  }
  return sti;
 }
@@ -3509,7 +3516,7 @@ bool SQL::updateStation(qint32 stationKey, qint32 infoKey)
         if(!dbOpen(db))
             throw Exception(tr("database not open: %1").arg(__LINE__));
 
-        beginTransaction("updateStation");
+        //beginTransaction("updateStation");
 
         QString commandText = "update Stations set infoKey = " + QString("%1").arg(infoKey)
                 + ",lastUpdate=CURRENT_TIMESTAMP " +
@@ -3527,7 +3534,7 @@ bool SQL::updateStation(qint32 stationKey, qint32 infoKey)
         rows = query.numRowsAffected();
         if(rows > 0)
         {
-            commitTransaction("updateStation");
+            //commitTransaction("updateStation");
             ret = true;
         }
     }
@@ -3543,6 +3550,17 @@ bool SQL::updateStation(StationInfo* sti)
 {
     bool ret = false;
     int rows = 0;
+    if(sti->aRoutes().isEmpty() )
+    {
+        qDebug() << "aRoutes invalid";
+        return false;
+    }
+
+    if(sti->jRoutesListString.isEmpty() /*|| !info.jRoutesListString.startsWith("[") || !info.jRoutesListString.endsWith("]")*/)
+    {
+        qDebug() << "aRoutesString invalid";
+        return false;
+    }
     try
     {
         QSqlDatabase db = QSqlDatabase::database(SQL::_connectionName);
@@ -3555,7 +3573,8 @@ bool SQL::updateStation(StationInfo* sti)
                               + ", longitude = " + QString("%1").arg(sti->longitude,0,'f',8)
                               + ", startDate ='" + sti->startDate.toString(_dtFormat) + "'"
                               + ", endDate ='" + sti->endDate.toString(_dtFormat) + "'"
-                              + ", routes = '" + sti->routes.join(",") + "'"
+                              + ", routes = '" + sti->routes().join(",") + "'"
+                              + ", jRouteList = '" + sti->jRoutesListString + "'"
                               + ", name = '" + sti->stationName + "'"
                               + ", markerType ='" + sti->markerType + "'"
                               + ", segmentId = " + QString::number(sti->segmentId)
@@ -3638,7 +3657,7 @@ QList<StationInfo> SQL::getStationAtPoint(LatLng pt)
         {
          sti =  StationInfo();
             sti.stationKey = query.value(0).toInt();
-            sti.routes = query.value(1).toString().split(",");
+            sti.setRoutes(query.value(1).toString().split(","));
             sti.stationName = query.value(2).toString();
             sti.latitude = pt.lat(); //query.value(3).toDouble();
             sti.longitude = pt.lon(); //query.value(4).toDouble();
@@ -3694,7 +3713,7 @@ QList<StationInfo> SQL::getStationsLikeName(QString name)
      sti.segmentId = query.value(6).toInt();
      sti.infoKey = query.value(7).toInt();
      sti.markerType = query.value(8).toString();
-     sti.routes = query.value(9).toString().split(",");
+     sti.setRoutes(query.value(9).toString().split(","));
      sti.segments = query.value(10).toString().split(",");
      sti.routeType = (RouteType)query.value(11).toInt();
      sti.setBoardingPoints(query.value(12).toString());
@@ -4726,15 +4745,15 @@ bool SQL::addSegmentToRoute(SegmentData* sd, bool notify, QSqlDatabase db)
             throw Exception(tr("database not open: %1").arg(__LINE__));
 
 
-        if(!isTransactionActive( db))
-            beginTransaction("addSegmentToRoute",db);
+        // if(!isTransactionActive( db))
+        //     beginTransaction("addSegmentToRoute",db);
         bool bAllreadyPresent = false;
         RouteInfo ri = RouteInfo(*sd);
         int routeId = addRouteName(ri, &bAllreadyPresent, db);
         if(routeId < 0)
         {
-            if(currentTransaction == "addSegmentToRoute")
-                rollbackTransaction("addSegmentToRoute");
+            // if(currentTransaction == "addSegmentToRoute")
+            //     rollbackTransaction("addSegmentToRoute");
             return false;
         }
         sd->setRouteId(routeId);
@@ -4765,8 +4784,8 @@ bool SQL::addSegmentToRoute(SegmentData* sd, bool notify, QSqlDatabase db)
         if(!bQuery)
         {
             qDebug() << query.lastError().text() << commandText;
-            if(currentTransaction == "addSegmentToRoute")
-                rollbackTransaction("addSegmentToRoute");
+            // if(currentTransaction == "addSegmentToRoute")
+            //     rollbackTransaction("addSegmentToRoute");
             QString text;
             SQLERROR1(std::move(query), QMessageBox::Ignore | QMessageBox::Ok, text);
             switch(errReturn)
@@ -4789,12 +4808,12 @@ bool SQL::addSegmentToRoute(SegmentData* sd, bool notify, QSqlDatabase db)
         if(!updateSegment(sd,db))
         {
             qDebug() << "updateSegment failed!";
-            rollbackTransaction("addSegmentToRoute", db);
+            // rollbackTransaction("addSegmentToRoute", db);
             return false;
         }
 
-        if(currentTransaction == "addSegmentToRoute")
-            commitTransaction("addSegmentToRoute", db);
+        // if(currentTransaction == "addSegmentToRoute")
+        //     commitTransaction("addSegmentToRoute", db);
         if(notify)
             emit routeChange(NotifyRouteChange(SQL::ADD, sd));
         ret = true;
@@ -6573,7 +6592,7 @@ qint32 SQL::addSegment(SegmentInfo si, bool *bAlreadyExists, bool forceInsert, Q
      if(!dbOpen(db))
         throw Exception(tr("database not open: %1").arg(__LINE__));
 
- beginTransaction("addSegment");
+ //beginTransaction("addSegment");
 
  QString commandText = "Select SegmentId from Segments where Description = '" + si._description
                         + "' and tracks = " + QString("%1").arg(si._tracks)
@@ -6597,6 +6616,7 @@ qint32 SQL::addSegment(SegmentInfo si, bool *bAlreadyExists, bool forceInsert, Q
  if (segmentId > 0 && !forceInsert)
  {
   *(bAlreadyExists) = true;
+     //commitTransaction("addSegment");
   return segmentId;
  }
 
@@ -6675,7 +6695,7 @@ qint32 SQL::addSegment(SegmentInfo si, bool *bAlreadyExists, bool forceInsert, Q
  {
     myExceptionHandler(e);
  }
- commitTransaction("addSegment");
+ //commitTransaction("addSegment");
 
  si._segmentId = segmentId;
  emit segmentChanged(si, CHANGETYPE::ADD);
@@ -7728,7 +7748,7 @@ QList<StationInfo> SQL::getStations(QString alphaRoute, QDate date)
  //int pointsCount = 0;
  bool bQuery;
     commandText = "select stationKey, routes, name, latitude, longitude, startDate, "
-                  "endDate, MarkerType from Stations where  routes like '%" + alphaRoute+ "%' "
+                  "endDate, MarkerType, jRouteList, boardingPoints from Stations where  routes like '%" + alphaRoute+ "%' "
                   " and '" + date.toString(_dtFormat)
                   + "' between startDate and endDate";
  bQuery = query.exec(commandText);
@@ -7749,14 +7769,18 @@ QList<StationInfo> SQL::getStations(QString alphaRoute, QDate date)
  {
     StationInfo sti =  StationInfo();
     sti.stationKey = query.value(0).toInt();
-    sti.routes = query.value(1).toString().split(",");
+    sti.setRoutes(query.value(1).toString().split(","));
     sti.stationName = query.value(2).toString();
     sti.latitude = query.value(3).toDouble();
     sti.longitude = query.value(4).toDouble();
     sti.startDate = query.value(5).toDate();
     sti.endDate = query.value(6).toDate();
     sti.markerType = query.value(7).toString();
-    if(!sti.routes.contains(alphaRoute))
+    sti.jRoutesListString = query.value(8).toString();
+    sti.populateARoutes(sti.jRoutesListString);
+    sti.setBoardingPoints(query.value(9).toString());
+
+    if(!sti.inRoutes(alphaRoute))
      continue;
     myArray.append(sti);
  }
@@ -9795,8 +9819,8 @@ bool SQL::addStation(StationInfo* sti)
        }
        commandText = " insert into Stations (routes, name, latitude, longitude, "
                      "startDate, endDate, segmentId, infoKey,MarkerType,"
-                     "segments, routeType, boardingPoints) "
-         "values ('" + sti->routes.join(",") + "','" +sti->stationName + "', "
+                     "segments, routeType, boardingPoints, jRouteList) "
+         "values ('" + sti->routes().join(",") + "','" +sti->stationName + "', "
          + QString::number(sti->latitude,'g',8) + ","
          + QString::number(sti->longitude,'g',8) + ",'"
          + sti->startDate.toString(_dtFormat) + "','"
@@ -9806,7 +9830,8 @@ bool SQL::addStation(StationInfo* sti)
          + ",'" +sti->markerType + "'"
          + ", '" + sti->segments.join(",") + "'"
          + "," + QString::number(sti->routeType)
-         + ",'" + sti->boardingPointsToString() +"')";
+         + ",'" + sti->boardingPointsToString() +"'"
+         + ",'" + sti->aRoutesToString() + "')";
        bQuery = query.exec(commandText);
        if(!bQuery)
        {
@@ -10887,6 +10912,7 @@ void SQL::checkTables(QSqlDatabase db)
    updateIdentitySequence("routename", "routeid");
 
   }
+  verifyNoTransaction();
   if(!doesColumnExist("RouteName", "canonicalName",db))
   {
       qInfo() << "Migrating RouteName table to canonical layout for current city database...";
@@ -10961,6 +10987,7 @@ void SQL::checkTables(QSqlDatabase db)
       executeScript(":/sql/Sqlite3/sqlite3_recreate_routeName.sql");
   }
 
+#if 0
   // check whether routeName has UNIQUE index
   QVariantList vl;
   if(executeCommand("SELECT sql FROM sqlite_master WHERE type='table' AND name='RouteName';", db, &vl))
@@ -10981,7 +11008,7 @@ void SQL::checkTables(QSqlDatabase db)
           executeScript(":/sql/Sqlite3/sqlite3_recreate_routeName.sql");
       }
   }
-
+#endif
   if(!tableList.contains("RouteSeq", Qt::CaseInsensitive))
   {
    ExportSql* esql = ExportSql::instance();
@@ -11019,71 +11046,19 @@ void SQL::checkTables(QSqlDatabase db)
    else
     executeScript(":/sql/recreateStationTable.sql",db); // sqlite & mysql
   }
+
   if(!doesColumnExist("Stations", "boardingPoints",db))
   {
    addColumn("Stations", "boardingPoints", "varchar(200)");
+   addColumn("Stations", "jRouteList", "JSON");
    executeScript(":/sql/Sqlite3/sqlite3_recreateStationTable.sql",db); // sqlite & mysql
   }
 
-
-//   if(!doesColumnExist("Routes", "OneWay"))
-//   {
-//    addColumn("Routes", "OneWay", "char(1) default 'Y'");
-//    executeScript(":/sql/updateOneWay.sql",db);
-//   }
-
-//   if(!doesColumnExist("Routes", "TrackUsage"))
-//   {
-//    if(config->currConnection->servertype() == "Sqlite" )
-//    {
-//     addColumn("Routes", "TrackUsage", " text check(`TrackUsage` in ('B', 'L', 'R', ' ')) default ' ' NOT NULL");
-//     executeScript(":/sql/sqlite3_recreate_routes.sql",db);
-//    }
-//    else if(config->currConnection->servertype() == "MySql")
-//    {
-//     addColumn("Routes", "TrackUsage", "ENUM('N', 'B', 'R')");
-//     executeScript(":/sql/mysql_recreate_routes.sql");
-//    }
-//    // TODO: add Sql Server syntax
-//    //executeScript(":/sql/mssql_recreate_routes.sql");
-//   }
-
-//   if(!doesColumnExist("Routes", "Sequence"))
-//   {
-//    if(addColumn("Routes", "Sequence", "int(11) NOT NULL DEFAULT -1", "ReverseLeave"))
-//     if(addColumn("Routes", "ReverseSeq", "int(11) NOT NULL DEFAULT -1", "Sequence"))
-//     {
-// //     if(config->currConnection->servertype() == "Sqlite" )
-// //      executeScript(":/sql/sqlite3_recreate_routes.sql");
-//     }
-//   }
-
-//   if(!doesColumnExist("Routes", "NextR"))
-//   {
-//    if(config->currConnection->servertype() == "Sqlite" )
-//    {
-//     addColumn("Routes", "NextR", "int(11) NOT NULL DEFAULT -1", "ReverseLeave");
-//     addColumn("Routes", "PrevR", "int(11) NOT NULL DEFAULT -1", "NextR");
-// //    executeScript(":/sql/sqlite3_recreate_routes.sql",db);
-// //    executeScript(":/sql/create_routeView", db);
-//    }
-//    else if(config->currConnection->servertype() == "MySql")
-//    {
-// //    addColumn("Routes", "NextR", "int(11) NOT NULL DEFAULT -1", "ReverseLeave");
-// //    addColumn("Routes", "PrevR", "int(11) NOT NULL DEFAULT -1", "NextR");
-
-//    }
-//    // TODO: add Sql Server syntax
-//    //executeScript(":/sql/recreate_routes.sql");
-//   }
-
-  // if(doesColumnExist("routes", "name"))
-  // {
-  //     if(executeScript(":/sql/sqlite3_recreate_routes.sql"))
-  //     {
-  //         executeCommand("commit");
-  //     }
-  // }
+  if(!doesColumnExist("Stations", "jRouteList",db))
+  {
+   addColumn("Stations", "jRouteList", "JSON");
+   executeScript(":/sql/Sqlite3/sqlite3_recreateStationTable.sql",db); // sqlite & mysql
+  }
 
   if(!doesColumnExist("Parameters", "abbreviationsList",db))
   {
@@ -11113,6 +11088,8 @@ void SQL::checkTables(QSqlDatabase db)
   //  executeScript(":/sql/MsSql/mssql_create_routeView.sql");
   // else
   //  executeScript(":/sql/create_routeView.sql");
+
+  verifyNoTransaction();
 
   bool found = false;
   foreach(FKInfo info, fkList)
@@ -13815,4 +13792,73 @@ bool SQL::expandRouteName()
         }
     }
     return true;
+}
+
+// verify that no transaction exists
+bool SQL::verifyNoTransaction()
+{
+    QSqlDatabase db = QSqlDatabase::database(SQL::_connectionName);
+    if(currentTransaction.isEmpty())
+    {
+        // there should not be an active transaction
+        bool suceeded = db.transaction(); //
+        if(suceeded == false) // failed because a transaction is active
+        {
+            int rslt = QMessageBox::critical(nullptr, tr("error"),
+                            tr("currentTransaction is blank so there should not be a transaction\n"
+                               " active but there was!\n Close to commit the transaction, Discard to Rollback"),
+                                             QMessageBox::Close | QMessageBox::Discard |QMessageBox::Ok);
+            if(rslt == QMessageBox::Close)
+            {
+                db.commit();
+                return true;
+            }
+            if(rslt == QMessageBox::Discard)
+            {
+                db.rollback();
+                return true;
+            }
+            return false;
+        }
+        else
+        {
+            db.rollback(); // kill the transaction we just started
+            return true;
+        }
+    }
+    else {
+        // there is supposed to be a transaction active
+        bool succeeded = db.transaction(); // this should fail if there is.
+        if(succeeded != true)
+        {
+            int rslt = QMessageBox::critical(nullptr, tr("error"),
+                            tr("currentTransaction is supposedly active so there should be a transaction\n"
+                               " active and there was!\n Close to commit the transaction, Discaard to Rollback"),
+                                             QMessageBox::Close | QMessageBox::Discard |QMessageBox::Ok);
+            if(rslt == QMessageBox::Close)
+            {
+                db.commit();
+                return true;
+            }
+            if(rslt == QMessageBox::Discard)
+            {
+                db.rollback();
+                return true;
+            }
+            return false;
+        }
+        else
+        {
+            int rslt = QMessageBox::critical(nullptr, tr("error"), tr("There is supposed to be a transaction for '%1' active"
+                                                        "but no transaction was active.\n OK to clear the currentTransaction "
+                                                        "and return true else clear it and return false" ).arg(currentTransaction),
+                                  QMessageBox::Yes | QMessageBox::No);
+            currentTransaction = "";
+            if(rslt == QMessageBox::Yes)
+                return true;
+            else
+                return false;
+
+        }
+    }
 }

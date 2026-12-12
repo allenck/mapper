@@ -468,7 +468,7 @@ void EditSegmentDialog::On_btnSave_clicked()
      break;
    }
   }
-
+  sql->verifyNoTransaction();
   sql->beginTransaction("updateSegment");
   if(!sql->updateSegment(_sd))
   {
@@ -533,7 +533,10 @@ void EditSegmentDialog::On_btnSave_clicked()
           return;
         }
         if(sql->doesRouteSegmentExist(sd1))
+        {
+            sql->rollbackTransaction("updateSegment");
             return;
+        }
         if(!sql->addSegmentToRoute(&sd1))
         {
           sql->rollbackTransaction("updateSegment");
@@ -564,12 +567,9 @@ void EditSegmentDialog::On_btnSave_clicked()
 
    m_bridge->processScript("isSegmentDisplayed", QString("%1").arg(_sd->segmentId()));
    while(!m_bridge->isResultReceived())
-   {qApp->processEvents();}
-//   if (m_segmentStatus == "Y" && !bSegmentDisplayed)
-//   {
-//    SegmentData sd = SegmentData(si);
-//     sd.displaySegment(ui->dtEnd->date().toString(_dtFormat),m_segmentColor, "", true);
-//   }
+   {
+       qApp->processEvents();
+   }
    MainWindow::instance()->On_displayRoute(rd);
 }
 

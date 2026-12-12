@@ -181,6 +181,7 @@ qt_add_executable(mapper WIN32 MACOSX_BUNDLE
     streetlineedit.h streetlineedit.cpp
     Resources/sql/Sqlite3/sqlite3_recreateStationTable.sql
     stationwizard.h stationwizard.cpp stationwizard.ui
+    stationinfo.h stationinfo.cpp
 
 )
 # Force the executable to be built in the root build folder, matching qmake's directory depth
@@ -202,7 +203,7 @@ set(CMAKE_AUTOUIC_SEARCH_PATHS ${CMAKE_CURRENT_SOURCE_DIR}/ui)
 target_compile_definitions(mapper PRIVATE
     BUILD_DIR="${CMAKE_CURRENT_BINARY_DIR}"
     HAVE_CONSOLE
-    MY_VERSION="\\\"1.3.0\\\""
+    MY_VERSION="\\\"1.3.1\\\""
     QTKEYCHAIN_NO_EXPORT
     QTKEYCHAIN_VERSION_6
     QT_MESSAGELOGCONTEXT

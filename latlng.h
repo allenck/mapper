@@ -21,7 +21,7 @@ public:
     bool isValid();
     bool checkValid();
     QString toString();
-    QString str();
+    QString str()const;
     static LatLng fromString(QString str);
 
     void operator=(const LatLng& other)

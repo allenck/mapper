@@ -22,4 +22,8 @@ select "louisville restored";
 .read StLouis_dump.sql
 select "StLouis restored";
 
+.open prague.sqlite3
+.read prague_dump.sql
+select "Prague restored";
+
 .exit

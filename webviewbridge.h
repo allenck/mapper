@@ -117,7 +117,7 @@ public slots:
     void movePointX(qint32 segmentId, qint32 i, double lat, double lon, QVariantList array);
     void insertPoint(int SegmentId, qint32 i, double newLat, double newLon);
     void insertPointX(int SegmentId, qint32 i, QVariantList array);
-    void moveBPoint(qint32 stationId, qint32 i, double lat, double lng);
+    void moveBPoint(qint32 stationId,  qint32 i, double lat, double lng, int segmentId);
     void updateIntersection(qint32 i, double newLat, double newLon);
     // void displayZoom(int zoom);
     void showSegmentsAtPoint(double lat, double lon, qint32 segmentId);
@@ -143,7 +143,7 @@ public slots:
     void mapTypeChanged();
     //void zoomChanged(int zoom);
     void setAddMode(const int mode);
-    void bPClicked(qint32 stationId, qint32 index);
+    void bPClicked(qint32 stationId,  qint32 index, int segmentId);
 
 signals:
     // 5. Notification Signals
@@ -185,8 +185,8 @@ signals:
     void on_pinClicked(int pinId, LatLng latLng, QString street, int streetid, QString location, int seq);
     void on_pinMarkerMoved(LatLng latLng);
     void on_connection_closed();
-    void moveBPointSignal(qint32 stationId, qint32 i, double newLat, double newLon);
-    void bPClickedSignal(qint32 stationId, qint32 index);
+    void moveBPointSignal(qint32 stationId,  qint32 i, LatLng latLng, int segmentId);
+    void bPClickedSignal(qint32 stationId,  qint32 index, int segmentId);
 
 private slots:
 

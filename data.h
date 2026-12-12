@@ -109,39 +109,7 @@ class RouteIntersects
         QList<SegmentData> endIntersectingSegments;
 };
 
-// Stations are some type of transit stop whether it be a Rapid Transit or railroad station or a streetcar or bus stop.
-// Stations are associated with a point on a segment of a specific route type. This enables us to
-// differentiate say between a streetcar stop at the same location as a subway stop.
-class StationInfo
-{
-    public:
-        //explicit stationInfo(QObject *parent = 0);
-        StationInfo(){stationKey = -1;}
-        ~StationInfo() {}
-        StationInfo(const StationInfo&);
-        QStringList routes;
-        QString stationName;
-        //QString stationSuffix; // if multiple stops exist at say the intersection of two lines, each stop can be identified with a suffix code.
-        double latitude =0;       // latitude of the station
-        double longitude =0;      // longitude of the station.
-        qint32 stationKey = -1;
-        qint32 infoKey =0;        // key to the comments table containing descritptive text for the station.
-        QDate startDate;
-        QDate endDate;
-        RouteType routeType =Surface;
-        QString markerType;
-        int segmentId = -1;
-        QStringList segments; // list of segments
-        void setBoardingPoints(QString);
-        QString boardingPointsToString();
-        void addBoardingPoint(LatLng latLng) {_boardingPoints.append(latLng);}
-        void updateBoardingPoint(int pt, LatLng latLng){_boardingPoints.replace(pt,latLng);}
-        QList<LatLng>* boardingPoints(){return &_boardingPoints;}
-        void deleteBoardingPoint(int pt){_boardingPoints.removeAt(pt);}
-    private:
-        QList<LatLng> _boardingPoints;
-        friend class SQL;
-};
+
 
 class CompanyData
 {

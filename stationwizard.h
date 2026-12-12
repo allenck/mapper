@@ -24,11 +24,14 @@ public:
     void setEndDate(QDate endDate);
 
 private slots:
-    void addPoint(int,double,double);
+    void addPoint(int stationKey, double, LatLng latLng, int segmentId);
     void segmentSelected(int pt, int segmentId);
     void on_Discard_clicked();
     void on_Save_clicked();
-    void boardingPointClicked(int stationKey, int pt);
+    void boardingPointClicked(int stationKey, int pt, int segmentId);
+
+signals:
+    void stationAdded(StationInfo sti);
 
 private:
     Ui::StationWizard *ui;
@@ -39,7 +42,7 @@ private:
     int _currMode=-1;
     void stationNameEdited();
     void closeEvent(QCloseEvent *event)override;
-
+    bool _bDirty= false;
 };
 
 #endif // STATIONWIZARD_H

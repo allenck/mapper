@@ -440,6 +440,7 @@ private:
 
     QWidgetAction *mapSourceAct;
     QComboBox * cbMapSource;
+    QList<StationInfo> stationList;
 
 
     QList<QAction*> cityActions;

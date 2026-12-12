@@ -198,7 +198,8 @@ QString SegmentInfo::pointsString()
     {
         if(i > 0) ps.append(",");
         LatLng pt = _pointList.at(i);
-        ps.append(pt.str());
+        QString latLngStr = pt.str();
+        ps.append(latLngStr);
     }
     return ps;
 }

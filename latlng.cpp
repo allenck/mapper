@@ -86,12 +86,12 @@ bool LatLng::checkValid()
 
 QString LatLng::toString()
 {
-    QString strLat = QString("%1").arg(/*latitude*/y());
-    QString strLon = QString("%1").arg(/*longitude*/x());
+    QString strLat = QString("%1").arg(/*latitude*/x());
+    QString strLon = QString("%1").arg(/*longitude*/y());
     return "lat: " + strLat + " lon: " + strLon;
 }
 
-QString LatLng::str()
+QString LatLng::str() const
 {
  QString strLat = QString("%1").arg(/*latitude*/y(),0,'f',6);
  QString strLon = QString("%1").arg(/*longitude*/x(),0,'f',6);

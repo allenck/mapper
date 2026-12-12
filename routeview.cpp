@@ -341,6 +341,7 @@ void RouteView::hdr_customContextMenu( const QPoint pt)
 //create table input context menu
 void RouteView::tablev_customContextMenu( const QPoint& pt)
 {
+    SQL::instance()->verifyNoTransaction();
     curRow = ui->rowAt(pt.y());
     curCol = ui->columnAt(pt.x());
     // check is item in QTableView exist or not
