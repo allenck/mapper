@@ -5,7 +5,9 @@
 #include "configuration.h"
 #include "sql.h"
 #include "webviewbridge.h"
+#include <qmenu.h>
 #include <qpushbutton.h>
+#include <QtMath>
 
 StationWizard::StationWizard(QWidget *parent)
     : QDialog(parent)
@@ -16,7 +18,8 @@ StationWizard::StationWizard(QWidget *parent)
     webViewBridge = WebViewBridge::instance();
     sql = SQL::instance();
     config = Configuration::instance();
-
+    ui->listWidget->setContextMenuPolicy(Qt::CustomContextMenu);
+    _segmentList = QMap<int,SegmentInfo>();
     _currMode = webViewBridge->currAddMode();
     if( _currMode > 0)
     {
@@ -28,7 +31,6 @@ StationWizard::StationWizard(QWidget *parent)
         stationNameEdited();
     });
 
-    //connect(webViewBridge, SIGNAL(addPointSignal(int,double,double)), this, SLOT(addPoint(int,double,double)));
     ui->buttonBox->button(QDialogButtonBox::StandardButton::Save)->setEnabled(false);
     ui->buttonBox->button(QDialogButtonBox::StandardButton::Discard)->setEnabled(false);
 
@@ -52,24 +54,29 @@ StationWizard::StationWizard(QWidget *parent)
         _currMode = webViewBridge->currAddMode();
         if(_currMode == 1)
         {
-            ui->buttonBox->button(QDialogButtonBox::StandardButton::Save)->setEnabled(false);
+            //ui->buttonBox->button(QDialogButtonBox::StandardButton::Save)->setEnabled(false);
             setHelp(tr("add mode not possible"), "color:red;");
+            ui->txtStationName->setEnabled(false);
+            btnAdd->setEnabled(false);
         } else {
             if(_currMode == 2)
                 setHelp(tr("Click on the map at the station's first boarding point."), "color:blue;");
             else
-                setHelp(tr("Click on the map to toggle a boarding point boarding point."), "color:blue;");
+                setHelp(tr("Click on the map to toggle a boarding point."), "color:blue;");
+            ui->txtStationName->setEnabled(true);
+            btnAdd->setEnabled(true);
         }
     });
     connect(webViewBridge, &WebViewBridge::moveBPointSignal, this,[=](qint32 stationId, qint32 i, LatLng latLng, int segmentId)
     {
         addPoint(stationId, i, latLng, segmentId);
+
     });
 
     connect(webViewBridge, &WebViewBridge::segmentSelected, this, [=](int pt, int segmentId){
         segmentSelected(pt, segmentId);
     });
-    QPushButton* btnAdd = new QPushButton(tr("Add points"));
+    btnAdd = new QPushButton(tr("Add points"));
     btnAdd->setToolTip(tr("Click to enter add point mode."));
     ui->buttonBox->addButton(btnAdd, QDialogButtonBox::ActionRole);
     connect(btnAdd,&QPushButton::clicked, this, [=](){
@@ -80,6 +87,36 @@ StationWizard::StationWizard(QWidget *parent)
             objArray << -1 << ui->txtStationName->text()<< true;
             webViewBridge->processScript("addStation", objArray);
         }
+    });
+    btnDelete = new QPushButton(tr("Delete Station"),this);
+    btnDelete->setToolTip(tr("Click to delete this station!"));
+    ui->buttonBox->addButton(btnDelete, QDialogButtonBox::ActionRole);
+    connect(btnDelete, &QPushButton::clicked, this, [=](){
+
+        webViewBridge->processScript("deleteStation", QString::number(_sti->stationKey));
+        sql->deleteStation(_sti->stationKey);
+        _sti = nullptr;
+        ui->listWidget->clear();
+        ui->txtStationName->clear();
+        ui->txtBoardingPoints->clear();
+        ui->txtRoutes->clear();
+        webViewBridge->setAddMode(0);
+    });
+    connect(sql, &SQL::segmentChanged, this, [=](const SegmentInfo si, SQL::CHANGETYPE t){
+        switch (t) {
+        case SQL::CHANGETYPE::ADD:
+        case SQL::CHANGETYPE::MODIFY:
+            _segmentList.insert(si.segmentId(), si);
+            break;
+        case SQL::CHANGETYPE::DELETE:
+            _segmentList.remove(si.segmentId());
+        default:
+            break;
+        }
+    });
+    connect(ui->listWidget, &QListWidget::customContextMenuRequested,this, [=](const QPoint& pt ){
+        QListWidgetItem* item = ui->listWidget->currentItem();
+        contextMenu(item, pt);
     });
 }
 
@@ -102,6 +139,14 @@ void StationWizard::addPoint(int stationId, double pt , LatLng latLng, int segme
         if(stationId > 0 )
         {
             _sti  = sql->getStationInfo(stationId);
+            QVariantList objArray;
+            objArray << _sti->stationKey << _sti->stationName << _sti->boardingPoints()->count();
+            for(QPair<int, LatLng> pair : *_sti->boardingPoints())
+            {
+                objArray << pair.second.lat() << pair.second.lon() <<  pair.first ; // segmentId and draggable
+            }
+            emit stationAdded(*_sti);
+            webViewBridge->processScript("displayStation", objArray);
         }
         else
         {
@@ -117,8 +162,28 @@ void StationWizard::addPoint(int stationId, double pt , LatLng latLng, int segme
             _sti->markerType = "BP";
         }
     }
-    if(segmentId < 1 && _sti->segments.count() ==1 )
-        segmentId = _sti->segments.at(0).toInt();
+    if(segmentId < 1)
+    {
+        QList<CP*> list = lookupSegment(latLng, 5.0);
+        double closestDist = INFINITY;
+        CP* closestCp=nullptr;
+        foreach (CP* cp, list) {
+            if(cp->closestDistance < closestDist){
+                closestDist = cp->closestDistance;
+                closestCp = cp;
+            }
+        }
+        SegmentInfo newSi = closestCp->si;
+        if(!_sti->segments.contains(QString::number(newSi.segmentId())))
+        {
+            segmentId = newSi.segmentId();
+            // ui->listWidget->addItem(newSi.description());
+            // newSi.displaySegment(QDate(),"#FF00FF", " ", false);
+            segmentSelected(0, newSi.segmentId());
+        }
+    }
+    // if(segmentId < 1 && _sti->segments.count() ==1 )
+    //     segmentId = _sti->segments.at(0).toInt();
     if(pt < _sti->boardingPoints()->count())
         _sti->updateBoardingPoint(pt, latLng, segmentId);
     else
@@ -163,7 +228,7 @@ void StationWizard::stationNameEdited()
     }
     foreach(StationInfo sti, list)
     {
-        if(sti.startDate == ui->startDate->date())
+        if(sti.startDate == ui->startDate->date() && sti.stationName == ui->txtStationName->text().trimmed())
         {
             _sti = new StationInfo(sti);
             QVariantList objArray;
@@ -182,7 +247,9 @@ void StationWizard::stationNameEdited()
             foreach (QString segment, _sti->segments) {
                 int segmentId = segment.toInt();
                 SegmentInfo si = sql->getSegmentInfo(segmentId);
-                ui->listWidget->addItem(si.description());
+                QListWidgetItem* item  =new QListWidgetItem(si.description());
+                item->setData(Qt::UserRole, si.segmentId());
+                ui->listWidget->addItem(item);
                 QList<RouteInfo*> routes = sql->getRoutes(segmentId, ui->startDate->date());
                 for(RouteInfo* ri : routes)
                 {
@@ -193,8 +260,22 @@ void StationWizard::stationNameEdited()
 
             }
             ui->txtRoutes->setText(_sti->routes().join(" "));
-
+            return;
         }
+    }
+    if(_currMode != 1)
+    {
+        setHelp(tr("Click on the map at the station's first boarding point."), "color:blue;");
+        QVariantList objArray;
+        objArray << -1 << ui->txtStationName->text() << true;
+        webViewBridge->processScript("addStation", objArray);
+        _sti = new StationInfo();
+        _sti->stationName = ui->txtStationName->text().trimmed();
+        _sti->startDate = ui->startDate->date();
+        _sti->endDate = ui->endDate->date();
+        _sti->infoKey = 0;
+        _sti->routeType = (RouteType)0;
+        _sti->markerType = "BP";
     }
 }
 
@@ -291,7 +372,9 @@ void StationWizard::segmentSelected(int pt, int segmentId)
     QList<QListWidgetItem*> items = ui->listWidget->findItems(si.description(),Qt::MatchExactly);
     if(items.isEmpty())
     {
-        ui->listWidget->addItem(si.description());
+        QListWidgetItem* item  =new QListWidgetItem(si.description());
+        item->setData(Qt::UserRole, si.segmentId());
+        ui->listWidget->addItem(item);
         _sti->segments.append(QString::number(si.segmentId())+",");
         QList<RouteInfo*> routes = sql->getRoutes(si.segmentId(), ui->startDate->date());
         for(RouteInfo* ri : routes)
@@ -329,6 +412,7 @@ void StationWizard::on_Discard_clicked()
     QVariantList objArray;
     objArray << _sti->stationKey;
     webViewBridge->processScript("deleteStation", objArray);
+    emit stationRemoved(*_sti);
     ui->listWidget->clear();
     ui->txtStationName->clear();
     ui->txtBoardingPoints->clear();
@@ -418,3 +502,141 @@ void StationWizard::boardingPointClicked(int stationKey, int pt, int segmentId)
         }
     }
 }
+QList<StationWizard::CP*> StationWizard::lookupSegment(LatLng latLng, double dMax)
+{
+    QList<CP*> list;
+    if(_segmentList.isEmpty())
+        _segmentList = sql->getSegmentInfoList();
+    double perpDist = INFINITY;
+    SegmentInfo closestSi;
+    double distanceToClosestPoint = INFINITY;
+    for(SegmentInfo si : _segmentList)
+    {
+        if(si._segmentId == 1)
+            continue;
+        StationWizard::CP* cp = findClosestPoints(si,latLng);
+        if((cp->dist*1000) < dMax)
+        {
+            list.append(cp);
+            //qDebug() << "found segment " <<  cp->si.segmentId() << " " <<  cp->si.description() << " at a distance of "
+            //         <<   cp->dist*1000 << " m, closest point on segment in m is " <<  cp->closestDistance;// << " km";                                                                                                                    );
+        }
+        if(cp->dist < perpDist)
+        {
+            perpDist = cp->dist;
+            closestSi = cp->si;
+            distanceToClosestPoint= cp->distanceToClosestPoint;
+        }
+    }
+    // qDebug() << tr("found segment %1 %2 at a distance of %3 m, closest point on segment is %4 m")
+    //                 .arg(closestSi.segmentId())
+    //                 .arg(closestSi.description())
+    //                 .arg(perpDist*1000)
+    //                 .arg(distanceToClosestPoint*1000);
+    std::sort(list.begin(), list.end(), [](const StationWizard::CP* a, const StationWizard::CP* b) -> bool { return a->distanceToClosestPoint < b->distanceToClosestPoint; });
+
+    return list;
+}
+
+double perpendicularDistance(LatLng p1, LatLng p2, LatLng p)
+{
+    double A = p1.lat() - p2.lat();
+    double B = p2.lon() - p1.lon();
+    double C = (p1.lon() * p2.lat()) -(p2.lon()*p1.lat());
+    double d = (A*p.lon()+B*p.lat()+C)/qSqrt(A*A+B*B);
+    return d;
+}
+StationWizard::CP* StationWizard::findClosestPoints(SegmentInfo si, LatLng point)
+{
+    StationWizard::CP* cp = new CP(); // result structure
+
+    LatLng closest = LatLng();
+    double distToClosest = INFINITY;
+    LatLng nextClosest = LatLng();
+    double distToNextClosest = INFINITY;
+    foreach (LatLng latLng, si.pointList()) {
+        if(!closest.isValid())
+        {
+            closest = latLng;
+            distToClosest = SQL::distance(latLng, point);
+            continue;
+        }
+        else
+        {
+            double dist = SQL::distance(latLng, point);
+            if(dist < distToClosest)
+            {
+                nextClosest = closest;
+                distToNextClosest = distToClosest;
+                closest = latLng;
+                distToClosest = dist;
+                continue;
+            }
+            if(dist < distToNextClosest)
+            {
+                nextClosest = latLng;
+                distToNextClosest = dist;
+            }
+            // point is further than next closest.
+        }
+    }
+    // calculate area of triangle with base b (the two closest points on the line)
+    // double a = SQL::distance(closest, point);
+    // double b = SQL::distance(closest,nextClosest);
+    // double c = SQL::distance(nextClosest, point);
+    // double s = (a+b+c)/2; // semiperimeter
+    // double A = qSqrt(s*(s-a)*(s-b)*(s-c)); // area
+    // double h = (2*A)/b; // height from base b.
+    double h = perpendicularDistance(closest, nextClosest,point);
+    cp->dist = abs(h);
+    cp->si = si;
+    cp->distanceToClosestPoint = SQL::distance(closest,point);
+    cp->closestPoint = closest;
+    return cp;
+}
+
+void StationWizard::contextMenu(QListWidgetItem* item, QPoint pt)
+{
+    QMenu menu;
+    QAction* act = new QAction(tr("Delete"), this);
+    connect(act, &QAction::triggered, this, [=]{
+        QString segmentId = item->data(Qt::UserRole).toString();
+        _sti->segments.removeOne(segmentId);
+        ui->listWidget->takeItem(ui->listWidget->row(item));
+    });
+    menu.addAction(act);
+    act = new QAction("Report",this);
+    connect(act, &QAction::triggered, this, [=]{
+        QString text = report(item->data(Qt::UserRole).toInt());
+        QMessageBox box = QMessageBox(QMessageBox::Information,tr("Report"), tr("Report of boarding point distances from segment"));
+        box.setDetailedText(text);
+        box.exec();
+    });
+    menu.addAction(act);
+
+    act = new QAction(tr("Select segment"),this);
+    connect(act, &QAction::triggered, this, [=]{
+        SegmentInfo si = sql->getSegmentInfo(item->data(Qt::UserRole).toInt());
+        si.displaySegment(QDate(), "#FF00FF"," ",false);
+    });
+    menu.addAction(act);
+
+    menu.exec(QCursor::pos());
+}
+
+QString StationWizard::report(int segmentId)
+{
+    QString report;
+    SegmentInfo si = sql->getSegmentInfo(segmentId);
+    if(si.segmentId() < 1)
+        return report;
+    report.append(QString::number(si.segmentId()) + " " +si.description()+"\n");
+    for(QPair<int, LatLng> pair : *_sti->boardingPoints())
+    {
+        CP* cp = findClosestPoints(si, pair.second);
+        report.append(tr("pt %1 d = %2 m  bpSegId: %3\n").arg(pair.second.str())
+                          .arg(QString ::number(cp->dist*1000.)).arg(pair.first));
+    }
+    return report;
+}
+

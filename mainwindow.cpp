@@ -541,6 +541,19 @@ MainWindow::MainWindow(int argc, char * argv[], QWidget *parent) :  QMainWindow(
   connect(stationWizard, &StationWizard::stationAdded,this, [=](StationInfo sti){
       stationList.append(sti);
   });
+  connect(stationWizard, &StationWizard::stationRemoved,this, [=](StationInfo sti){
+      //stationList.append(sti);
+      for(int i=0; i < stationList.count(); i++)
+      {
+          StationInfo inList = stationList.at(i);
+          if(sti.stationKey == inList.stationKey)
+          {
+              stationList.remove(i);
+              m_bridge->processScript("deleteStation", QString::number(inList.stationKey));
+              break;
+          }
+      }
+  });
 
   if(config->currCity->city_overlayMap->count()> 0)
   {
@@ -659,6 +672,15 @@ void MainWindow::onCbSegmentsCustomContextMenu(const QPoint &pos)
  menu->addAction(queryRouteUsageAct);
  menu->addAction(findDormantSegmentsAct);
  menu->addAction(checkSegmentsAct);
+#ifdef _DEBUG
+    QAction* act = new QAction("fix points",this);
+    menu->addAction(act);
+    connect(act, &QAction::triggered, this, [=]{
+        SegmentInfo si = sql->getSegmentInfo(ui->segmentSelectionWidget->cbSegments()->currentData().toInt());
+        si.fixPoints();
+    });
+
+#endif
  menu->exec(QCursor::pos());
 }
 

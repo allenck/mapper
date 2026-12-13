@@ -26,7 +26,6 @@ public:
     QDate _dateDoubled;
     QDate _dateEnd= QDate::fromString("2050-12-31", "yyyy-MM-dd");
     Bearing _bearing;
-    double _startLat, _startLon, _endLat, _endLon;
     QString _direction = " ";
     Bearing _bearingStart;
     Bearing _bearingEnd;
@@ -134,6 +133,7 @@ public:
     void setStreetId(int streetId){_streetId = streetId;}
     int streetSeq(){return _streetSeq;}
     void setStreetSeq(int streetSeq){_streetSeq = streetSeq;}
+    void fixPoints();
 
     bool operator==(const SegmentInfo& other) const{
         return(other._segmentId == _segmentId);
@@ -143,6 +143,7 @@ private:
     QString _dtFormat;
     bool _newSegment = true; // when true, checks for points ignored.
     QString _description;
+    double _startLat, _startLon, _endLat, _endLon;
 
     friend class SegmentData;
     friend class SQL;

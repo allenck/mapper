@@ -307,3 +307,18 @@ QString SegmentInfo::reverseDescription()
     }
     return "reverse: "+ _description;
 }
+
+void SegmentInfo::fixPoints()
+{
+    for(int i=0; i < _pointList.length(); i++)
+    {
+        LatLng latLng = _pointList.at(i);
+        LatLng newLatLng = LatLng(latLng.lon(), latLng.lat());
+        _pointList.replace(i, newLatLng);
+    }
+    _startLat = _pointList.at(0).lat();
+    _startLon = _pointList.at(0).lon();
+    _endLat = _pointList.at(_pointList.count()-1).lat();
+    _endLon = _pointList.at(_pointList.count()-1).lon();
+    SQL::instance()->updateSegment(this);
+}

@@ -1,12 +1,15 @@
 #ifndef STATIONWIZARD_H
 #define STATIONWIZARD_H
 
+#include "segmentinfo.h"
 #include <QDialog>
+#include <qlistwidget.h>
 
 namespace Ui {
 class StationWizard;
 }
 
+class SegmentInfo;
 class LatLng;
 class StationInfo;
 class Configuration;
@@ -22,6 +25,18 @@ public:
     void setHelp(QString text, QString color);
     void setStartDate(QDate startDate);
     void setEndDate(QDate endDate);
+    class CP
+    {
+    public:
+        CP(){dist=INFINITY;}
+        ~CP(){};
+        CP(const CP& o){si = o.si; dist = o.dist;}
+        SegmentInfo si;
+        double dist =INFINITY;
+        LatLng closestPoint;
+        double distanceToClosestPoint = INFINITY;
+        double closestDistance;
+    };
 
 private slots:
     void addPoint(int stationKey, double, LatLng latLng, int segmentId);
@@ -32,6 +47,7 @@ private slots:
 
 signals:
     void stationAdded(StationInfo sti);
+    void stationRemoved(StationInfo sti);
 
 private:
     Ui::StationWizard *ui;
@@ -43,6 +59,14 @@ private:
     void stationNameEdited();
     void closeEvent(QCloseEvent *event)override;
     bool _bDirty= false;
+    QPushButton* btnAdd = nullptr;
+    QPushButton* btnDelete = nullptr;
+    QList<CP *> lookupSegment(LatLng latlng, double dMax);
+    QMap<int,SegmentInfo> _segmentList;
+    CP* findClosestPoints(SegmentInfo si, LatLng);
+    void contextMenu(QListWidgetItem* item, QPoint pt);
+    QString report(int segmentId);
+
 };
 
 #endif // STATIONWIZARD_H
