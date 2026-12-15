@@ -182,6 +182,7 @@ qt_add_executable(mapper WIN32 MACOSX_BUNDLE
     Resources/sql/Sqlite3/sqlite3_recreateStationTable.sql
     stationwizard.h stationwizard.cpp stationwizard.ui
     stationinfo.h stationinfo.cpp
+    Resources/icons/OIP.png
 
 )
 # Force the executable to be built in the root build folder, matching qmake's directory depth
@@ -441,6 +442,8 @@ set(mapper_resource_files
     "Resources/icons/Strassenbahn-Haltestelle.svg"
     "Resources/icons/U-Bahn.svg"
     "Resources/icons/tram.png"
+    "Resources/scripts/L.Crosshairs.js"
+    "Resources/icons/OIP.png"
 )
 
 qt_add_resources(mapper "mapper"

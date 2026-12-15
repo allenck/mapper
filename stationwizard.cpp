@@ -93,14 +93,7 @@ StationWizard::StationWizard(QWidget *parent)
     ui->buttonBox->addButton(btnDelete, QDialogButtonBox::ActionRole);
     connect(btnDelete, &QPushButton::clicked, this, [=](){
 
-        webViewBridge->processScript("deleteStation", QString::number(_sti->stationKey));
-        sql->deleteStation(_sti->stationKey);
-        _sti = nullptr;
-        ui->listWidget->clear();
-        ui->txtStationName->clear();
-        ui->txtBoardingPoints->clear();
-        ui->txtRoutes->clear();
-        webViewBridge->setAddMode(0);
+
     });
     connect(sql, &SQL::segmentChanged, this, [=](const SegmentInfo si, SQL::CHANGETYPE t){
         switch (t) {
@@ -131,7 +124,7 @@ void StationWizard::setHelp(QString text, QString color)
     ui->lblHelp->setText(text);
 }
 
-void StationWizard::addPoint(int stationId, double pt , LatLng latLng, int segmentId)
+void StationWizard::addPoint(int stationId, int pt , LatLng latLng, int segmentId)
 {
     _bDirty = true;
     if(_sti == nullptr)
@@ -173,21 +166,41 @@ void StationWizard::addPoint(int stationId, double pt , LatLng latLng, int segme
                 closestCp = cp;
             }
         }
-        SegmentInfo newSi = closestCp->si;
-        if(!_sti->segments.contains(QString::number(newSi.segmentId())))
+        if(closestCp)
         {
-            segmentId = newSi.segmentId();
-            // ui->listWidget->addItem(newSi.description());
-            // newSi.displaySegment(QDate(),"#FF00FF", " ", false);
-            segmentSelected(0, newSi.segmentId());
+            SegmentInfo newSi = closestCp->si;
+            if(!_sti->segments.contains(QString::number(newSi.segmentId())))
+            {
+                segmentId = newSi.segmentId();
+                // ui->listWidget->addItem(newSi.description());
+                // newSi.displaySegment(QDate(),"#FF00FF", " ", false);
+                segmentSelected(0, newSi.segmentId());
+            }
         }
     }
     // if(segmentId < 1 && _sti->segments.count() ==1 )
     //     segmentId = _sti->segments.at(0).toInt();
-    if(pt < _sti->boardingPoints()->count())
-        _sti->updateBoardingPoint(pt, latLng, segmentId);
-    else
+    // if(pt < _sti->boardingPoints()->count())
+    //     _sti->updateBoardingPoint(pt, latLng, segmentId);
+    // else
+    //     _sti->addBoardingPoint(latLng,segmentId);
+    for(int j =0; j<_sti->boardingPoints()->count(); j++)
+    {
+        QPair<int, LatLng> pair = _sti->boardingPoints()->at(j);
+        if(pair.second == latLng && pt != j)
+        {
+            qWarning() << tr("invalid boardingPoint: %1. LatLng already exists %2 as pt: %3").arg(pt).arg(latLng.str()).arg(j);
+            pt = j;
+            break;
+        }
+    }
+    if(pt == -1 || pt > _sti->boardingPoints()->count()-1)
         _sti->addBoardingPoint(latLng,segmentId);
+    else
+    {
+        _sti->updateBoardingPoint(pt, latLng, segmentId);
+    }
+
     ui->txtBoardingPoints->setText(QString::number(_sti->boardingPoints()->count()));
     ui->buttonBox->button(QDialogButtonBox::StandardButton::Save)->setEnabled(true);
 }
@@ -232,16 +245,25 @@ void StationWizard::stationNameEdited()
         {
             _sti = new StationInfo(sti);
             QVariantList objArray;
-            objArray << _sti->stationKey << _sti->stationName << true;
-            webViewBridge->processScript("addStation",objArray);
-
-            int i = 0;
-            for(QPair<int, LatLng> pair : *_sti->boardingPoints()) {
-                QVariantList objArray;
-                objArray << _sti->stationKey << i++ << _sti->stationName << pair.second.lat() << pair.second.lon()
-                         <<  pair.first << true; // segmentId and draggable
-                webViewBridge->processScript("addBoardingPoint",objArray);
+            objArray << _sti->stationKey << _sti->stationName <<sti.boardingPoints()->count();
+            //webViewBridge->processScript("addStation",objArray);
+            for(QPair<int, LatLng> pair : *sti.boardingPoints())
+            {
+                objArray << pair.second.lat() << pair.second.lon() <<  pair.first ; // segmentId and draggable
             }
+            webViewBridge->processScript("displayStation", objArray);
+            // int i = 0;
+            // //save boarding points before clear; addPoint will add them back!
+            // QList<QPair<int,LatLng>>* pairs = _sti->boardingPoints();
+            // _sti->boardingPoints()->clear();
+            // // add saved boardingPoints to display
+            // for(QPair<int, LatLng> pair : *pairs) {
+            //     QVariantList objArray;
+            //     objArray << _sti->stationKey << i++ << _sti->stationName << pair.second.lat() << pair.second.lon()
+            //              <<  pair.first << true; // segmentId and draggable
+            //     webViewBridge->processScript("addBoardingPoint",objArray);
+            // }
+            ui->txtBoardingPoints->setText(QString::number(_sti->boardingPoints()->count()));
             ui->listWidget->clear();
             sti.clearRoutes();
             foreach (QString segment, _sti->segments) {
@@ -324,7 +346,7 @@ void StationWizard::on_Save_clicked()
     ui->listWidget->clear();
     ui->txtStationName->clear();
     ui->txtBoardingPoints->clear();
-
+    webViewBridge->processScript("addModeOff");
 }
 
 void StationWizard::closeEvent(QCloseEvent* e)
@@ -396,6 +418,23 @@ void StationWizard::segmentSelected(int pt, int segmentId)
 
 void StationWizard::on_Discard_clicked()
 {
+    QVariantList objArray;
+    objArray << _sti->stationKey;
+    webViewBridge->processScript("deleteStation", objArray);
+    webViewBridge->processScript("addModeOff");
+
+    emit stationRemoved(*_sti);
+    ui->listWidget->clear();
+    ui->txtStationName->clear();
+    ui->txtBoardingPoints->clear();
+    ui->txtRoutes->clear();
+    _sti = nullptr;
+    ui->buttonBox->button(QDialogButtonBox::StandardButton::Save)->setEnabled(false);
+    ui->buttonBox->button(QDialogButtonBox::StandardButton::Discard)->setEnabled(false);
+    _bDirty = false;
+}
+void StationWizard::on_delete_clicked()
+{
     if(_sti->stationKey >0)
     {
         int rslt = QMessageBox::question(this, tr("Discard:"), tr("Do you  want to permanently delete this station?"),
@@ -408,21 +447,21 @@ void StationWizard::on_Discard_clicked()
                 return;
             }
         }
+        if(rslt == QMessageBox::No)
+            return;
     }
-    QVariantList objArray;
-    objArray << _sti->stationKey;
-    webViewBridge->processScript("deleteStation", objArray);
+    webViewBridge->processScript("deleteStation", QString::number(_sti->stationKey));
+    webViewBridge->processScript("addModeOff");
+
     emit stationRemoved(*_sti);
+    ;
+    _sti = nullptr;
     ui->listWidget->clear();
     ui->txtStationName->clear();
     ui->txtBoardingPoints->clear();
     ui->txtRoutes->clear();
-    _sti = nullptr;
-    ui->buttonBox->button(QDialogButtonBox::StandardButton::Save)->setEnabled(false);
-    ui->buttonBox->button(QDialogButtonBox::StandardButton::Discard)->setEnabled(false);
-    _bDirty = false;
+    webViewBridge->setAddMode(0);
 }
-
 void StationWizard::boardingPointClicked(int stationKey, int pt, int segmentId)
 {
     if(_sti == nullptr)

@@ -315,5 +315,7 @@
         <file>icons/Strassenbahn-Haltestelle.svg</file>
         <file>icons/tram.png</file>
         <file>icons/U-Bahn.svg</file>
+        <file>scripts/L.Crosshairs.js</file>
+        <file>icons/OIP.png</file>
     </qresource>
 </RCC>

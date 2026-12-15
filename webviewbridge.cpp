@@ -503,11 +503,11 @@ void WebViewBridge::updateIntersection(qint32 i, double newLat, double newLon)
     return m_parent->updateIntersection( i, newLat, newLon);
 }
 
-// void WebViewBridge::zoomChanged(int zoom)
-// {
-//     m_parent->setZoom(zoom);
-//     config->currCity->zoom = zoom;
-// }
+void WebViewBridge::circleDoubleClicked(double lat, double lon)
+{
+    LatLng latLng = LatLng(lat,lon);
+    emit circleDoubleClickedSignal(latLng);
+}
 
 void WebViewBridge::showSegmentsAtPoint(double lat, double lon, qint32 segmentId)
 {

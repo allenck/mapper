@@ -144,6 +144,7 @@ public slots:
     //void zoomChanged(int zoom);
     void setAddMode(const int mode);
     void bPClicked(qint32 stationId,  qint32 index, int segmentId);
+    void circleDoubleClicked(double lat, double lon);
 
 signals:
     // 5. Notification Signals
@@ -187,6 +188,7 @@ signals:
     void on_connection_closed();
     void moveBPointSignal(qint32 stationId,  qint32 i, LatLng latLng, int segmentId);
     void bPClickedSignal(qint32 stationId,  qint32 index, int segmentId);
+    void circleDoubleClickedSignal(LatLng pt);
 
 private slots:
 

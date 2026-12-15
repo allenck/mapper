@@ -108,13 +108,18 @@ QString RouteNameWidget::newRouteName()
 void RouteNameWidget::txtRouteNbr_Leave()
 {
     lblHelpText->clear();
-    bNewRouteNbr = false;
     if(!bNbrEdited)
         return;
+    bNewRouteNbr = false;
     bool isNumeric = false;
     QString ar = ui->txtRouteNbr->text();
 #ifndef ROUTENAMEWIDGETPLUGIN
 
+    if(ui->txtRouteNbr->text().isEmpty())
+    {
+        bNbrEdited = false;
+        bNewRouteNbr = false;
+    }
     if(ui->txtRouteNbr->text().contains(","))
     {
      int nxt = sql->findNextRouteInRange(ui->txtRouteNbr->text());
@@ -133,7 +138,7 @@ void RouteNameWidget::txtRouteNbr_Leave()
     CompanyData* cd = sql->getCompany(companyKey);
 
     _routeNbr = sql->getNumericRoute(ui->txtRouteNbr->text(), & _alphaRoute, & bAlphaRoute, cd->routePrefix);
-    if(_routeNbr < 0)
+    if(_routeNbr < 0 && bNewRouteNbr == false)
     {
         QMessageBox::StandardButtons rslt;
         rslt = QMessageBox::warning(this,tr("Route number not found"),

@@ -39,11 +39,12 @@ public:
     };
 
 private slots:
-    void addPoint(int stationKey, double, LatLng latLng, int segmentId);
+    void addPoint(int stationKey, int, LatLng latLng, int segmentId);
     void segmentSelected(int pt, int segmentId);
     void on_Discard_clicked();
     void on_Save_clicked();
     void boardingPointClicked(int stationKey, int pt, int segmentId);
+    void on_delete_clicked();
 
 signals:
     void stationAdded(StationInfo sti);

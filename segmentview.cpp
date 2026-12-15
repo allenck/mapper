@@ -25,7 +25,7 @@ SegmentView::SegmentView(Configuration *cfg, QObject *parent) :
     ui->setSelectionMode( QAbstractItemView::SingleSelection );
 
     addInUpdateRoute = new QAction(tr("Add in UpdateRoute"),this);
-    addInUpdateRoute->setStatusTip(tr("Add this segment uding Update Route route."));
+    addInUpdateRoute->setStatusTip(tr("Add this segment using Update Route route."));
     connect(addInUpdateRoute, SIGNAL(triggered()),this, SLOT(addToRoute()));
 
     editSegmentAct = new QAction(tr("Edit segment"), this);
