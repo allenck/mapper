@@ -202,7 +202,7 @@ void StationView::on_DisplayTriggered(bool)
   {
    StationInfo* sti = sql->getStationInfo(stationKey);
    objArray.clear();
-   objArray << sti->latitude << sti->longitude << bDisplay << sti->segmentId << sti->stationName << sti->stationKey << sti->infoKey << "" << sti->markerType;
+   objArray << sti->latitude() << sti->longitude() << bDisplay << sti->segmentId << sti->stationName << sti->stationKey << sti->infoKey << "" << sti->markerType;
     WebViewBridge::instance()->processScript("addStationMarker", objArray);
   }
   objArray.clear();
@@ -306,9 +306,9 @@ void StationViewTableModel::setStationList(QList<StationInfo> stationList)
          case ENDDATE:
              return sti.endDate.toString(_dtFormat);
          case LATITUDE:
-             return QString("%1").arg(sti.latitude, 0, 'f', 8);
+             return QString("%1").arg(sti.latitude(), 0, 'f', 8);
          case LONGITUDE:
-             return QString("%1").arg(sti.longitude, 0, 'f', 8);
+             return QString("%1").arg(sti.longitude(), 0, 'f', 8);
          case MARKER:
              return sti.markerType;
         }
@@ -453,9 +453,9 @@ void StationViewTableModel::setStationList(QList<StationInfo> stationList)
      index = this->index(row, 2, QModelIndex());
      setData(index, sti.routes(), Qt::EditRole);
      index = this->index(row, 3, QModelIndex());
-     setData(index, sti.latitude, Qt::EditRole);
+     setData(index, sti.latitude(), Qt::EditRole);
      index = this->index(row, 4, QModelIndex());
-     setData(index, sti.longitude, Qt::EditRole);
+     setData(index, sti.longitude(), Qt::EditRole);
      index = this->index(row, 5, QModelIndex());
 //     setData(index, sti.lineSegmentId, Qt::EditRole);
 //     index = this->index(row, 6, QModelIndex());

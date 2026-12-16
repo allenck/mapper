@@ -102,6 +102,7 @@ private:
 
 private slots:
     void hdr_customContextMenu(const QPoint pt );
+    void v_hdr_customContextMenu( const QPoint pt);
     void tablev_customContextMenu( const QPoint& );
     void tab1CustomContextMenu(const QPoint &);
     // void aCopy();

@@ -554,6 +554,9 @@ MainWindow::MainWindow(int argc, char * argv[], QWidget *parent) :  QMainWindow(
           }
       }
   });
+  connect(m_bridge, &WebViewBridge::circleDoubleClickedSignal, this, [this] (LatLng pt){
+      updateIntersection(0,pt.lat(),pt.lon());
+  });
 
   if(config->currCity->city_overlayMap->count()> 0)
   {
@@ -2391,6 +2394,7 @@ void MainWindow::cbRoute_customContextMenu( const QPoint& )
     cbRouteMenu->addSeparator();
     QMenu* extendMenu = new QMenu(tr("More ..."));
     cbRouteMenu->addAction(addSegmentAct);
+    cbRouteMenu->addAction(addSegmentViaUpdateRouteAct);
     extendMenu->addAction(combineRoutesAct);
     cbRouteMenu->addAction(copyRouteAct);
     cbRouteMenu->addAction(deleteRouteAct);
@@ -3189,12 +3193,12 @@ default:
                         //str = ci.comments;
 
                         objArray.clear();
-                        objArray << sti.latitude << sti.longitude << (bDisplayStationMarkers?true:false) << sti.segmentId << sti.stationName << sti.stationKey << sti.infoKey << ci.comments << sti.markerType;
+                        objArray << sti.latitude() << sti.longitude() << (bDisplayStationMarkers?true:false) << sti.segmentId << sti.stationName << sti.stationKey << sti.infoKey << ci.comments << sti.markerType;
                     }
                     else
                     {
                         objArray.clear();
-                        objArray << sti.latitude << sti.longitude << (bDisplayStationMarkers?true:false) << sti.segmentId << sti.stationName << sti.stationKey << sti.infoKey << sti.stationName << sti.markerType;
+                        objArray << sti.latitude() << sti.longitude() << (bDisplayStationMarkers?true:false) << sti.segmentId << sti.stationName << sti.stationKey << sti.infoKey << sti.stationName << sti.markerType;
                     }
                     m_bridge->processScript("addStationMarker", objArray);
                 }
@@ -3293,7 +3297,7 @@ bool MainWindow::isStationOnSegment(StationInfo* sti, QList<SegmentData*> segmen
   {
    foreach(LatLng latlng , sd1->pointList())
    {
-    if(sti->latitude == latlng.lat() && sti->longitude == latlng.lon())
+    if(sti->latitude() == latlng.lat() && sti->longitude() == latlng.lon())
     {
      sti->segmentId =sd1->segmentId();
      if(!SQL::instance()->updateStation(sti))
@@ -4775,8 +4779,9 @@ void MainWindow::movePoint(qint32 segmentId, qint32 i, double newLat, double new
   {
    if (sti.stationKey > 0)
    {
-    sti.latitude = newLat;
-    sti.longitude = newLon;
+    // sti.latitude = newLat;
+    // sti.longitude = newLon;
+       sti.setLatLng(newLat, newLon);
        sql->updateStation(&sti);
    }
   }
@@ -4815,8 +4820,8 @@ void MainWindow::movePointX(qint32 segmentId, qint32 i, LatLng newPt, QList<LatL
     {
         if (sti.stationKey > 0)
         {
-            sti.latitude = pointlist.at(i).lat();
-            sti.longitude = pointlist.at(i).lon();
+            sti.setLat(pointlist.at(i).lat());
+            sti.setLng(pointlist.at(i).lon());
             sql->updateStation(&sti);
         }
     }
@@ -5660,8 +5665,9 @@ void MainWindow::setStation(double lat, double lon, qint32 segmentId, qint32 ptI
   StationInfo sti;
   foreach(StationInfo sti1 , stiList)
   {
-   sti1.latitude = lat;
-   sti1.longitude = lon;
+   // sti1.latitude = lat;
+   // sti1.longitude = lon;
+      sti1.setLatLng(LatLng(lat,lon));
    sti1.segmentId = segmentId;
    QString aSegmentId = QString::number(segmentId);
    if(!sti1.segments.contains(aSegmentId))
@@ -5757,13 +5763,15 @@ void MainWindow::moveStationMarker(qint32 stationKey, qint32 segmentId, double l
 //     if(sti.geodb_loc_id > 0)
 //         sql->updateStation(sti.geodb_loc_id, stationKey,  LatLng(lat, lon));
 //     else
-         sti->latitude = lat;
-         sti->longitude = lon;
+         // sti->latitude = lat;
+         // sti->longitude = lon;
+        sti->setLatLng(LatLng(lat,lon));
          sql->updateStation(sti);
     }
     sti = sql->getStationInfo(stationKey);
-    sti->latitude = lat;
-    sti->longitude = lon;
+    // sti->latitude = lat;
+    // sti->longitude = lon;
+    sti->setLatLng(LatLng(lat,lon));
     stationView->changeStation("move", *sti);
 
     QString str = sti->stationName;

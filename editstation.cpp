@@ -55,9 +55,9 @@ EditStation::EditStation(StationInfo sti, QWidget *parent) :
      setStationId(_stationKey);
     }
     ui->txtStationName->setText(sti.stationName);
-    _latLng = LatLng(sti.latitude,sti.longitude);
-    ui->txtLatitude->setText( QString::number(sti.latitude,'g',8));
-    ui->txtLongitude->setText(QString::number(sti.longitude,'g',8));
+    _latLng = LatLng(sti.latitude(),sti.longitude());
+    ui->txtLatitude->setText( QString::number(sti.latitude(),'g',8));
+    ui->txtLongitude->setText(QString::number(sti.longitude(),'g',8));
     ui->txtRoutes->setText(_sti.routes().join(" "));
     ui->cbIcons->setCurrentIndex(ui->cbIcons->findData(markerType));
     ui->dateStart->setDate(sti.startDate);
@@ -130,7 +130,7 @@ void EditStation::setStationId(StationInfo sti)
   _stationName = sti.stationName;
   ui->txtStationName->setText( _stationName);
   _infoKey = sti.infoKey;
-  _latLng =  LatLng(sti.latitude, sti.longitude);
+  _latLng = _sti.latLng(); // LatLng(sti.latitude, sti.longitude);
   if(sti.segmentId >= 0)
   {
    _segmentId = sti.segmentId;
@@ -292,9 +292,9 @@ void EditStation::btnOK_Click()
   ui->txtStationName->setFocus();
   return;
  }
- _sti.latitude = ui->txtLatitude->text().toDouble();
- _sti.longitude = ui->txtLongitude->text().toDouble();
- _latLng = LatLng(_sti.latitude,_sti.longitude);
+ _sti.setLat(ui->txtLatitude->text().toDouble());
+ _sti.setLng(ui->txtLongitude->text().toDouble());
+ _latLng = _sti.latLng();//LatLng(_sti.latitude,_sti.longitude);
  if(!_latLng.isValid())
  {
   ui->lblErrorText->setText(tr("Latitude or longitude is invalid!"));
@@ -311,7 +311,7 @@ void EditStation::btnOK_Click()
      return;
  }
 
- QList<SegmentInfo> sList = sql->getIntersectingSegments(_sti.latitude, _sti.longitude,
+ QList<SegmentInfo> sList = sql->getIntersectingSegments(_sti.latitude(), _sti.longitude(),
                                                          .020, _sti.routeType);
  for(SegmentInfo si : sList)
  {
@@ -358,7 +358,7 @@ void EditStation::btnOK_Click()
   }
  }
  // get other stations at this point and update segments field
- QList<StationInfo> stnList = sql->getStationAtPoint(LatLng(_sti.latitude, _sti.longitude));
+ QList<StationInfo> stnList = sql->getStationAtPoint(_sti.latLng()); //(LatLng(_sti.latitude, _sti.longitude));
  for(StationInfo sti : stnList)
  {
   if(_sti.stationKey == sti.stationKey)
@@ -434,10 +434,11 @@ void EditStation::txtStationName_Leave()
   {
    // Station already exists
    _sti.segmentId = sti.segmentId;
-   _sti.latitude = sti.latitude;
-   ui->txtLatitude->setText(QString::number(sti.latitude,'g',8));
-   _sti.longitude = sti.longitude;
-   ui->txtLongitude->setText(QString::number(sti.longitude,'g',8));
+   //_sti.latitude = sti.latitude;
+   _sti.latLng() = sti.latLng();
+   ui->txtLatitude->setText(QString::number(sti.latitude(),'g',8));
+   //_sti.longitude = sti.longitude;
+   ui->txtLongitude->setText(QString::number(sti.longitude(),'g',8));
    ui->txtRoutes->setText(_sti.routes().join(","));
    ui->cbIcons->setCurrentIndex(ui->cbIcons->findData(sti.markerType));
    sql->updateStation(&sti);
@@ -510,8 +511,9 @@ void EditStation::txtLatLng_Leave()
       return;
   }
 
-  _sti.latitude = latitude;
-  _sti.longitude = longitude;
+  // _sti.latitude = latitude;
+  // _sti.longitude = longitude;
+  _sti.setLatLng(LatLng(latitude,longitude));
 
   _sti.markerType = ui->cbIcons->currentData().toString();
   _sti.stationName = ui->txtStationName->text();

@@ -67,6 +67,7 @@ private:
     CP* findClosestPoints(SegmentInfo si, LatLng);
     void contextMenu(QListWidgetItem* item, QPoint pt);
     QString report(int segmentId);
+    QStringList* _stationNames =nullptr;
 
 };
 

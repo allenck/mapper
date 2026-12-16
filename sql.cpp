@@ -3417,8 +3417,9 @@ StationInfo* SQL::getStationInfo(qint32 stationKey)
  {
   sti->stationKey = query.value(0).toInt();
   sti->stationName = query.value(1).toString();
-  sti->latitude = query.value(2).toDouble();
-  sti->longitude = query.value(3).toDouble();
+  // sti->_latitude = query.value(2).toDouble();
+  // sti->_longitude = query.value(3).toDouble();
+  sti->setLatLng(LatLng(query.value(2).toDouble(),query.value(3).toDouble()));
   sti->startDate = query.value(4).toDate();
   sti->endDate = query.value(5).toDate();
   sti->_routes = query.value(6).toString().split(",");
@@ -3490,8 +3491,9 @@ StationInfo SQL::getStationInfo(QString name)
  {
   sti.stationKey = query.value(0).toInt();
   sti.stationName = query.value(1).toString();
-  sti.latitude = query.value(2).toDouble();
-  sti.longitude = query.value(3).toDouble();
+  // sti.latitude = query.value(2).toDouble();
+  // sti.longitude = query.value(3).toDouble();
+  sti.setLatLng(LatLng(query.value(2).toDouble(),query.value(3).toDouble()));
   sti.startDate = query.value(4).toDate();
   sti.endDate = query.value(5).toDate();
   sti.segmentId = query.value(6).toInt();
@@ -3569,8 +3571,8 @@ bool SQL::updateStation(StationInfo* sti)
 
         //beginTransaction("updateStation");
 
-        QString commandText = "update Stations set latitude = " + QString("%1").arg(sti->latitude,0,'f',8)
-                              + ", longitude = " + QString("%1").arg(sti->longitude,0,'f',8)
+        QString commandText = "update Stations set latitude = " + QString("%1").arg(sti->_latitude,0,'f',8)
+                              + ", longitude = " + QString("%1").arg(sti->_longitude,0,'f',8)
                               + ", startDate ='" + sti->startDate.toString(_dtFormat) + "'"
                               + ", endDate ='" + sti->endDate.toString(_dtFormat) + "'"
                               + ", routes = '" + sti->routes().join(",") + "'"
@@ -3659,8 +3661,9 @@ QList<StationInfo> SQL::getStationAtPoint(LatLng pt)
             sti.stationKey = query.value(0).toInt();
             sti.setRoutes(query.value(1).toString().split(","));
             sti.stationName = query.value(2).toString();
-            sti.latitude = pt.lat(); //query.value(3).toDouble();
-            sti.longitude = pt.lon(); //query.value(4).toDouble();
+            // sti.latitude = pt.lat(); //query.value(3).toDouble();
+            // sti.longitude = pt.lon(); //query.value(4).toDouble();
+            sti.setLatLng(LatLng(query.value(3).toDouble(),query.value(4).toDouble()));
             sti.startDate = query.value(5).toDate();
             sti.endDate = query.value(6).toDate();
             sti.segmentId = query.value(7).toInt();
@@ -3706,8 +3709,9 @@ QList<StationInfo> SQL::getStationsLikeName(QString name)
   StationInfo sti;
      sti.stationKey = query.value(0).toInt();
      sti.stationName = query.value(1).toString();
-     sti.latitude = query.value(2).toDouble();
-     sti.longitude = query.value(3).toDouble();
+     // sti.latitude = query.value(2).toDouble();
+     // sti.longitude = query.value(3).toDouble();
+     sti.setLatLng(LatLng(query.value(2).toDouble(),query.value(3).toDouble()));
      sti.startDate = query.value(4).toDate();
      sti.endDate = query.value(5).toDate();
      sti.segmentId = query.value(6).toInt();
@@ -7771,8 +7775,9 @@ QList<StationInfo> SQL::getStations(QString alphaRoute, QDate date)
     sti.stationKey = query.value(0).toInt();
     sti.setRoutes(query.value(1).toString().split(","));
     sti.stationName = query.value(2).toString();
-    sti.latitude = query.value(3).toDouble();
-    sti.longitude = query.value(4).toDouble();
+    // sti.latitude = query.value(3).toDouble();
+    // sti.longitude = query.value(4).toDouble();
+    sti.setLatLng(LatLng(query.value(3).toDouble(),query.value(4).toDouble()));
     sti.startDate = query.value(5).toDate();
     sti.endDate = query.value(6).toDate();
     sti.markerType = query.value(7).toString();
@@ -7797,13 +7802,14 @@ QList<StationInfo> SQL::getStations()
 
  QString commandText;
  if(config->currConnection->servertype() != "MsSql")
-     commandText = "SELECT stationKey, a.name, latitude, longitude,  "
-                   "a.endDate "
+     commandText = "SELECT stationKey, a.name, latitude, longitude, a.startDate,"
+                   "a.endDate, markerType, boardingPoints, routes, segments, jRouteList, routeType "
                    "from Stations a  GROUP BY stationKey, a.name, latitude, longitude, "
                    "a.startDate, a.endDate";
  else
      commandText = "SELECT stationKey, a.name, latitude, longitude,  a.startDate, "
-                   "a.endDate, from Stations a  GROUP BY stationKey, a.name, latitude, longitude,  "
+                   "a.endDate, markerType, boardingPoints, routes, segments, jRouteList,routeType "
+                   "from Stations a  GROUP BY stationKey, a.name, latitude, longitude,  "
                    "a.startDate, a.endDate";
  QSqlQuery query = QSqlQuery(db);
  bool bQuery = query.exec(commandText);
@@ -7824,10 +7830,18 @@ QList<StationInfo> SQL::getStations()
      StationInfo sti =  StationInfo();
      sti.stationKey = query.value(0).toInt();
      sti.stationName = query.value(1).toString();
-     sti.latitude = query.value(2).toDouble();
-     sti.longitude = query.value(3).toDouble();
-     sti.startDate = query.value(7).toDate();
-     sti.endDate = query.value(8).toDate();
+     // sti.latitude = query.value(2).toDouble();
+     // sti.longitude = query.value(3).toDouble();
+     sti.setLatLng(LatLng(query.value(2).toDouble(),query.value(3).toDouble()));
+     sti.startDate = query.value(4).toDate();
+     sti.endDate = query.value(5).toDate();
+     sti.markerType = query.value(6).toString();
+     sti.setBoardingPoints(query.value(7).toString());
+     sti.setRoutes(query.value(8).toStringList());
+     sti.segments = query.value(9).toString().split(",");
+     sti.jRoutesListString = query.value(10).toString();
+     sti.populateARoutes(sti.jRoutesListString);
+     sti.routeType= (RouteType)query.value(11).toInt();
      myArray.append(sti);
  }
  return myArray;
@@ -9821,8 +9835,8 @@ bool SQL::addStation(StationInfo* sti)
                      "startDate, endDate, segmentId, infoKey,MarkerType,"
                      "segments, routeType, boardingPoints, jRouteList) "
          "values ('" + sti->routes().join(",") + "','" +sti->stationName + "', "
-         + QString::number(sti->latitude,'g',8) + ","
-         + QString::number(sti->longitude,'g',8) + ",'"
+         + QString::number(sti->_latitude,'g',8) + ","
+         + QString::number(sti->_longitude,'g',8) + ",'"
          + sti->startDate.toString(_dtFormat) + "','"
          + sti->endDate.toString(_dtFormat)
          + "', " + QString::number(sti->segmentId)

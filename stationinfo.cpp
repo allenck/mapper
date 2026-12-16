@@ -8,8 +8,10 @@ StationInfo::StationInfo(const StationInfo& o)
     _routes = o._routes;
     stationName =o.stationName;
     //stationSuffix = o.stationSuffix; // if multiple stops exist at say the intersection of two lines, each stop can be identified with a suffix code.
-    latitude = o.latitude;       // latitude of the station
-    longitude = o.longitude;      // longitude of the station.
+    _latitude = o._latitude;       // latitude of the station
+    _longitude = o._longitude;
+    // longitude of the station.
+    _latLng = o._latLng;
     stationKey = o.stationKey;
     infoKey = o.infoKey;        // key to the comments table containing descritptive text for the station.
     startDate = o.startDate;
@@ -24,6 +26,8 @@ StationInfo::StationInfo(const StationInfo& o)
 }
 
 void StationInfo::addBoardingPoint(LatLng latLng,int segmentId) {
+    if(_boardingPoints.isEmpty())
+        _latLng = latLng;
     _boardingPoints.append(QPair<int, LatLng>(segmentId,latLng));
 }
 
@@ -31,7 +35,8 @@ void StationInfo::updateBoardingPoint(int pt, LatLng latLng, int segmentId){
     //_boardingPoints.replace(pt,latLng);
     QPair<int, LatLng> p = QPair<int, LatLng>(segmentId, latLng);
     _boardingPoints.replace(pt, p);
-
+    if(pt == 0)
+        _latLng = latLng;
 }
 
 QList<QPair<int, LatLng>> *StationInfo::boardingPoints(){
@@ -177,4 +182,43 @@ void StationInfo::checkARoutes()
             _aRoutes.append(alphaRoute);
     }
     jRoutesListString = aRoutesToString();
+}
+
+void StationInfo::setLat(double lat){
+    _latLng.setLat(lat);
+    _latitude = lat;
+}
+void StationInfo::setLng(double lng){
+    _latLng.setLon(lng);
+    _longitude = lng;
+}
+void StationInfo::setLatLng(LatLng latLng){
+    _latLng = latLng;
+    _latitude = _latLng.lat();
+    _longitude = _latLng.lon();
+}
+void StationInfo::setLatLng(double lat, double lng){
+    setLatLng(LatLng(lat,lng));
+}
+
+LatLng StationInfo::latLng(){
+    if(_latLng.lat() == 0 || _latLng.lon() == 0 || !_latLng.isValid())
+    {
+        if(_boardingPoints.count() > 0)
+        {
+            _latitude = _boardingPoints.at(0).second.lat();
+            _longitude= _boardingPoints.at(0).second.lon();
+            _latLng = LatLng(_latitude,_longitude);
+        }
+    }
+    return _latLng;
+}
+double StationInfo::latitude()
+{
+    return _latLng.lat();
+}
+double StationInfo::longitude()
+{
+    return _latLng.lon();
+
 }

@@ -19,8 +19,6 @@ public:
     StationInfo(const StationInfo&);
     QString stationName;
     //QString stationSuffix; // if multiple stops exist at say the intersection of two lines, each stop can be identified with a suffix code.
-    double latitude =0;       // latitude of the station
-    double longitude =0;      // longitude of the station.
     qint32 stationKey = -1;
     qint32 infoKey =0;        // key to the comments table containing descritptive text for the station.
     QDate startDate;
@@ -48,7 +46,13 @@ public:
     void removeRouteAt(int i);
     QJsonArray aRoutes(){return _aRoutes;}
     void checkARoutes();
-
+    void setLat(double lat);
+    void setLng(double lng);
+    void setLatLng(LatLng latLng);
+    void setLatLng(double lat, double lng);
+    LatLng latLng();
+    double latitude();
+    double longitude();
 
 private:
     QList<QPair<int,LatLng>> _boardingPoints;
@@ -56,5 +60,8 @@ private:
     QJsonArray _aRoutes = QJsonArray();
     QStringList _routes;
     QString jRoutesListString; // string representation of QJsonArray, e.g ["81","82"]
+    double _latitude =0;       // latitude of the station
+    double _longitude =0;      // longitude of the station.
+    LatLng _latLng;
 };
 #endif // STATIONINFO_H

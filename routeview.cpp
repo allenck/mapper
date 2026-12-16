@@ -69,7 +69,9 @@ RouteView::RouteView(QObject* parent )
     ui->horizontalHeader()->restoreState(config->rv.state);
     connect(ui->horizontalHeader(), SIGNAL(customContextMenuRequested(QPoint)), this,
             SLOT(hdr_customContextMenu(QPoint)));
-
+    ui->verticalHeader()->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(ui->verticalHeader(), SIGNAL(customContextMenuRequested(QPoint)), this,
+            SLOT(v_hdr_customContextMenu(QPoint)));
     ui->setAlternatingRowColors(true);
     ui->horizontalHeader()->setSectionsMovable(true);
     connect(ui->horizontalHeader(), &QHeaderView::sectionMoved, [=](int logicalIndex, int oldVisualIndex, int newVisualIndex){
@@ -338,6 +340,25 @@ void RouteView::hdr_customContextMenu( const QPoint pt)
     menu.exec(QCursor::pos());
 }
 
+void RouteView::v_hdr_customContextMenu( const QPoint pt)
+{
+    curRow = ui->rowAt(pt.y());
+    //curCol = ui->columnAt(pt.x());
+    QModelIndex ix = ui->model()->index(curRow, 0);
+    //QModelIndex mix = ui->
+    QString name = ui->model()->headerData(curRow,Qt::Vertical).toString();
+
+    QMenu vMenu;
+    QAction *copyAction = new QAction("Copy", this);
+    copyAction->setShortcut(QKeySequence::Copy); // optional shortcut
+    connect(copyAction, &QAction::triggered, this, [=]{
+        QClipboard *clipboard = QGuiApplication::clipboard();
+        clipboard->setText(name);
+    });
+    vMenu.addAction(copyAction);
+    vMenu.exec(QCursor::pos());
+}
+
 //create table input context menu
 void RouteView::tablev_customContextMenu( const QPoint& pt)
 {
@@ -349,7 +370,7 @@ void RouteView::tablev_customContextMenu( const QPoint& pt)
     {
         //menu = QMenu(m_parent*);
      menu.clear();
-//     menu.addAction(copyAction);
+        //menu->add        // Create Copy action
 //     menu.addAction(pasteAction);
 //     menu.addSeparator();
 
@@ -365,10 +386,15 @@ void RouteView::tablev_customContextMenu( const QPoint& pt)
      txtSegmentId.replace("*", "");
      qint32 segmentId = txtSegmentId.toInt();
      SegmentData* sd = sourceModel->segmentData(proxymodel->mapToSource(Index).row());
-     //if(sourceModel->isSegmentMarkedForDelete(segmentId))
-//     if(sd->markedForDelete())
-//         menu.addAction(unDeleteSegmentAct);
-//     else
+     Index = indexes.at(RouteViewTableModel::NAME);
+     QString name = Index.data().toString();
+     QAction *copyAction = new QAction("Copy", this);
+     copyAction->setShortcut(QKeySequence::Copy); // optional shortcut
+     connect(copyAction, &QAction::triggered, this, [=]{
+         QClipboard *clipboard = QGuiApplication::clipboard();
+         clipboard->setText(name);
+     });
+     menu.addAction(copyAction);
      menu.addAction(removeSegmentAct);
      if(selectedSegments().count())
       menu.addAction(deleteSelectedRowsAct);
